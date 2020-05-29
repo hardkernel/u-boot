@@ -129,11 +129,11 @@ struct nand_page_io_req {
 };
 
 /**
- * struct nand_ecc_req - NAND ECC requirements
+ * struct nand_ecc_props - NAND ECC properties
  * @strength: ECC strength
- * @step_size: ECC step/block size
+ * @step_size: Number of bytes per step
  */
-struct nand_ecc_req {
+struct nand_ecc_props {
 	unsigned int strength;
 	unsigned int step_size;
 };
@@ -194,7 +194,7 @@ struct nand_ops {
 struct nand_device {
 	struct mtd_info *mtd;
 	struct nand_memory_organization memorg;
-	struct nand_ecc_req eccreq;
+	struct nand_ecc_props eccreq;
 	struct nand_row_converter rowconv;
 	struct nand_bbt bbt;
 	const struct nand_ops *ops;
@@ -403,7 +403,7 @@ nanddev_get_memorg(struct nand_device *nand)
  * nanddev_get_ecc_conf() - Extract the ECC configuration from a NAND device
  * @nand: NAND device
  */
-static inline const struct nand_ecc_req *
+static inline const struct nand_ecc_props *
 nanddev_get_ecc_conf(struct nand_device *nand)
 {
 	return &nand->eccreq;
@@ -417,7 +417,7 @@ nanddev_get_ecc_conf(struct nand_device *nand)
  */
 static inline void
 nanddev_set_ecc_requirements(struct nand_device *nand,
-			     const struct nand_ecc_req *reqs)
+			     const struct nand_ecc_props *reqs)
 {
 	nand->eccreq = *reqs;
 }
