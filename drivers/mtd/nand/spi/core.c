@@ -287,6 +287,17 @@ static int spinand_ondie_ecc_init_ctx(struct nand_device *nand)
 {
 	struct spinand_device *spinand = nand_to_spinand(nand);
 	struct mtd_info *mtd = nanddev_to_mtd(nand);
+	struct spinand_ondie_ecc_conf *engine_conf;
+
+	nand->ecc.ctx.conf.engine_type = NAND_ECC_ENGINE_TYPE_ON_DIE;
+	nand->ecc.ctx.conf.step_size = nand->ecc.requirements.step_size;
+	nand->ecc.ctx.conf.strength = nand->ecc.requirements.strength;
+
+	engine_conf = kzalloc(sizeof(*engine_conf), GFP_KERNEL);
+	if (!engine_conf)
+		return -ENOMEM;
+
+	nand->ecc.ctx.priv = engine_conf;
 
 	if (spinand->eccinfo.ooblayout)
 		mtd_set_ooblayout(mtd, spinand->eccinfo.ooblayout);
@@ -298,6 +309,7 @@ static int spinand_ondie_ecc_init_ctx(struct nand_device *nand)
 
 static void spinand_ondie_ecc_cleanup_ctx(struct nand_device *nand)
 {
+	kfree(nand->ecc.ctx.priv);
 }
 
 static int spinand_ondie_ecc_prepare_io_req(struct nand_device *nand,
@@ -318,6 +330,7 @@ static int spinand_ondie_ecc_prepare_io_req(struct nand_device *nand,
 static int spinand_ondie_ecc_finish_io_req(struct nand_device *nand,
 					   struct nand_page_io_req *req)
 {
+	struct spinand_ondie_ecc_conf *engine_conf = nand->ecc.ctx.priv;
 	struct spinand_device *spinand = nand_to_spinand(nand);
 	struct mtd_info *mtd = spinand_to_mtd(spinand);
 	int ret;
@@ -330,7 +343,7 @@ static int spinand_ondie_ecc_finish_io_req(struct nand_device *nand,
 		return 0;
 
 	/* Finish a page read: check the status, report errors/bitflips */
-	ret = spinand_check_ecc_status(spinand, spinand->last_wait_status);
+	ret = spinand_check_ecc_status(spinand, engine_conf->status);
 	if (ret == -EBADMSG) {
 		mtd->ecc_stats.failed++;
 	} else if (ret > 0) {
@@ -350,6 +363,17 @@ static int spinand_ondie_ecc_finish_io_req(struct nand_device *nand,
 
 	return ret;
 }
+
+static struct nand_ecc_engine_ops spinand_ondie_ecc_engine_ops = {
+	.init_ctx = spinand_ondie_ecc_init_ctx,
+	.cleanup_ctx = spinand_ondie_ecc_cleanup_ctx,
+	.prepare_io_req = spinand_ondie_ecc_prepare_io_req,
+	.finish_io_req = spinand_ondie_ecc_finish_io_req,
+};
+
+static __maybe_unused struct nand_ecc_engine spinand_ondie_ecc_engine = {
+	.ops = &spinand_ondie_ecc_engine_ops,
+};
 
 static void spinand_ondie_ecc_save_status(struct nand_device *nand, u8 status)
 {

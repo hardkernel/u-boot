@@ -418,6 +418,15 @@ struct spinand_ecc_info {
 #define SPINAND_NO_RAW_ACCESS			BIT(4)
 
 /**
+ * struct spinand_ondie_ecc_conf - private SPI-NAND on-die ECC engine structure
+ * @status: status of the last wait operation that will be used in case
+ *          ->get_status() is not populated by the spinand device.
+ */
+struct spinand_ondie_ecc_conf {
+	u8 status;
+};
+
+/**
  * struct spinand_otp_layout - structure to describe the SPI NAND OTP area
  * @npages: number of pages in the OTP
  * @start_page: start page of the user/factory OTP area.
