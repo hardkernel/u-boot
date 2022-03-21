@@ -19,6 +19,8 @@ obj-y += mmc_legacy.o
 endif
 
 obj-$(CONFIG_SUPPORT_EMMC_BOOT) += mmc_boot.o
+obj-$(CONFIG_RTK_MMC_DRIVER) += rtkemmc.o
+obj-$(CONFIG_$(SPL_)RTK_SD_DRIVER) += rtksdmmc.o
 
 ifdef CONFIG_SPL_BUILD
 obj-$(CONFIG_SPL_MMC_BOOT) += fsl_esdhc_spl.o
