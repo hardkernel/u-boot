@@ -111,4 +111,5 @@ ifndef CONFIG_SPL_BUILD
 obj-$(CONFIG_CMD_RTK_PMIC) += pmic/
 obj-y += rtk_bsv/
 obj-y += rtk_opp/
+obj-$(CONFIG_TARGET_RTD1619B) += cmd_s5.o
 endif
