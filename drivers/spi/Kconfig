@@ -422,6 +422,24 @@ config ROCKCHIP_SPI
 	  This uses driver model and requires a device tree binding to
 	  operate.
 
+config SPI_RTK_SFC
+	bool "Realtek SPI-NOR Flash Controller(SFC)"
+	depends on SPI_FLASH || DM_SPI_FLASH
+	help
+	  This enables support for Realtek SPI-NOR flash controller.
+
+config SPI_RTK_NAND
+	bool "RTK SPI NAND controller"
+	depends on MTD_NAND_ECC && MTD_SPI_NAND
+	help
+	  Enables SPI Nand controller driver for RTK SoC.
+
+config SPL_SPI_RTK_NAND
+	bool "RTK SPI NAND controller in SPL"
+	depends on MTD_NAND_ECC && MTD_SPI_NAND && SPL
+	help
+	  Enables SPI Nand controller driver for RTK SoC.
+
 config SANDBOX_SPI
 	bool "Sandbox SPI driver"
 	depends on SANDBOX && DM
