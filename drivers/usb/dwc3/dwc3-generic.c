@@ -133,7 +133,10 @@ static int dwc3_generic_probe(struct udevice *dev,
 	if (device_is_compatible(dev->parent, "realtek,rtd-dwc3")) {
 		dwc3->regs = priv->base + 0x8100;
 		pr_info("rtd-dwc3 fix the DWC3_GLOBALS_REGS_START to 0x8100\n");
+	}
 
+	if (device_is_compatible(dev->parent, "realtek,rtd-dwc3") ||
+	    device_is_compatible(dev->parent, "realtek,dwc3")) {
 		if (plat->dr_mode == USB_DR_MODE_OTG) {
 			struct udevice *parent;
 			struct dwc3_glue_ops *ops;
@@ -701,6 +704,7 @@ static const struct udevice_id dwc3_glue_ids[] = {
 	{ .compatible = "fsl,imx8mq-dwc3" },
 	{ .compatible = "intel,tangier-dwc3" },
 	{ .compatible = "realtek,rtd-dwc3", .data = (ulong)&rtd_ops },
+	{ .compatible = "realtek,dwc3", .data = (ulong)&rtd_ops },
 	{ }
 };
 
