@@ -68,6 +68,19 @@ config PWM_MTK
 	  This PWM is found on MT7622, MT7623, and MT7629. It supports a
 	  programmable period and duty cycle.
 
+config PWM_RTK
+	bool "Enable support for Realtek PWM"
+	depends on DM_PWM
+	help
+	  This PWM is found on DHC STB SoCs. It supports a programmable 
+          period and duty cycle.
+
+config PWM_RTK_CMD
+	bool "Enable support for Realtek PWM commands"
+	depends on PWM_RTK
+	help
+	  These PWM commands support to configure PWM functions.
+
 config PWM_ROCKCHIP
 	bool "Enable support for the Rockchip PWM"
 	depends on DM_PWM
