@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: GPL-2.0+
+
+/ {
+	#address-cells = <1>;
+	#size-cells = <1>;
+
+	binman: binman {
+		filename = "rtd1619b_spi_bind.bin";
+		allow-repack;
+		/* 576KB: 128k(u-boot-env),64k(padding),64k(hwsetting)ro,320k(u-boot-spl)ro */
+		section_1: section@1 {
+			size = <0x30000>;
+			pad-byte = <0xff>;
+			uboot_env: fill@0 {
+				size = <0x20000>;
+				fill-byte = [ff];
+			};
+		};
+		external_hwsetting: section@2 {
+			size = <0x10000>;
+			pad-byte = <0xff>;
+		};
+		section_3: section@3 {
+			/* 320k(u-boot-spl)ro */
+			size = <0x00050000>;
+			pad-byte = <0xff>;
+			fill@0 {
+				size = <0x800>;
+				fill-byte = [ff];
+			};
+			boot_fwtbl: blob@1 {
+				filename = "bootarray_fw_table/spi_bootarray_fw_table.bin";
+				size = <0x400>;
+			};
+			atf_cert: blob@2 {
+				filename = "atf_certificate/ATF_Certificate.bin";
+				size = <0x400>;
+			};
+			rtk_param: blob@3 {
+				//filename = "rtk_param/RTK_Params_Area.smpv2.uboot.spi.bin";
+				filename = "rtk_param/RTK_Params_Area.smpv2.01.bin";
+				size = <0x400>; /* 748 */
+			};
+			bl31: blob@4 {
+				filename = "bl31/BL31_Area.smpv2.bin"; /* 77076 */
+				size = <0x12E00>;
+			};
+			scs_cert: blob@5 {
+				filename = "scs_certificate/SCS_Certificate.bin";
+				size = <0x400>;
+			};
+			scs_param: blob@6 {
+				filename = "scs_param/0000/SCS_Params_Area_RTD1619B_hwsetting_BOOT_2DDR4_8Gb_s2666.bin";
+				size = <0x2200>;
+			};
+			auxcode: blob@7 {
+				filename = "auxcode/Auxcode_Area.bin";
+				size = <0x14000>;
+			};
+			uboot_spl: blob@8 {
+				filename = "u-boot-spl.bin_pad";
+				size = <0x25800>;
+			};
+		};
+		recovery_uboot: section@4 {
+			pad-byte = <0xff>;
+			blob@1 {
+				filename = "u-boot.img";
+				size = <0x70000>;
+			};
+		};
+		fdtmap {
+		};
+		image-header {
+			location = "end";
+		};
+	};
+};
