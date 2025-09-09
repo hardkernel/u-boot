@@ -1434,7 +1434,8 @@ dtb-$(CONFIG_TARGET_RTD1619B) += \
 dtb-$(CONFIG_TARGET_RTD1625) += \
 	cipher.dtbo \
 	rtd1501-tee.dtbo \
-	rtd1501s-phantom.dtb
+	rtd1501s-phantom.dtb \
+	rtd1501s-odroid-r1.dtb
 
 dtb-$(CONFIG_TARGET_RTD1635) += \
 	cipher.dtbo \

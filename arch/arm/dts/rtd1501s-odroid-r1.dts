@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: (GPL-2.0-or-later OR BSD-2-Clause)
+/*
+ * Hardkernel ODROID-R1
+ *
+ * Copyright (c) 2025 Hardkernel Co., Ltd.
+ */
+
+/dts-v1/;
+
+#include "rtd1501s-phantom.dtsi"
+
+/ {
+	compatible = "hardkernel,odroid-r1", "realtek,rtd1501s";
+	model = "Hardkernel ODROID-R1";
+};
+
+&soc {
+	bootph-all;
+};
+
+&rbus {
+	bootph-all;
+};
+
+&nor_flash {
+	bootph-all;
+};
+
+&emmc {
+	bootph-all;
+};
+
+&usb_port0 {
+	realtek,power-gpio = <&gpio 63 GPIO_ACTIVE_HIGH>;
+};
+
+&usb_port4 {
+	realtek,power-gpio = <&gpio 63 GPIO_ACTIVE_HIGH>;
+};

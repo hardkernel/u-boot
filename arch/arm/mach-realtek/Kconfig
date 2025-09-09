@@ -50,6 +50,7 @@ config RTK_DEBUG
 	select SPL_SEMIHOSTING
 
 source "board/realtek/Kconfig"
+source "board/hardkernel/odroid_r1/Kconfig"
 
 config SPL_LDSCRIPT
         default "arch/arm/mach-realtek/u-boot-spl.lds"
