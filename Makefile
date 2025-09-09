@@ -1384,7 +1384,7 @@ $(U_BOOT_ITS): $(U_BOOT_ITS_DEPS) FORCE
 endif
 endif
 
-KEYDIR = ../keys
+KEYDIR = $(CURDIR)/prebuilt/rtd1625/keys
 KEYFILE = $(firstword $(wildcard $(KEYDIR)/uboot.key $(KEYDIR)/dev.key))
 KEYNAME = $(basename $(notdir $(KEYFILE)))
 ifdef CONFIG_SPL_LOAD_FIT
@@ -1463,11 +1463,15 @@ ifneq ($(wildcard $(KEYFILE)),)
 MKIMAGEFLAGS_u-boot.itb += -k $(KEYDIR) -K $(KEYDIR)/dummy.dtb
 endif
 
+CERTS=$(patsubst %.key,%.crt,$(KEYFILE))
+%.crt: %.key FORCE
+	@openssl req -batch -new -x509 -key $< -out $@
+
 ifdef U_BOOT_ITS
 u-boot.itb: u-boot-nodtb.bin \
 		$(if $(CONFIG_OF_SEPARATE)$(CONFIG_OF_EMBED)$(CONFIG_SANDBOX),dts/dt.dtb) \
 		$(if $(CONFIG_MULTI_DTB_FIT),$(FINAL_DTB_CONTAINER)) \
-		$(U_BOOT_ITS) FORCE
+		$(U_BOOT_ITS) $(CERTS) FORCE
 	$(call if_changed,mkfitimage)
 	$(BOARD_SIZE_CHECK)
 endif
@@ -2177,7 +2181,8 @@ CLEAN_FILES += include/autoconf.mk* include/bmp_logo.h include/bmp_logo_data.h \
 	       mkimage-out.spl.mkimage mkimage.spl.mkimage imx-boot.map \
 	       itb.fit.fit itb.fit.itb itb.map spl.map mkimage-out.rom.mkimage \
 	       mkimage.rom.mkimage mkimage-in-simple-bin* rom.map simple-bin* \
-	       idbloader-spi.img lib/efi_loader/helloworld_efi.S *.itb
+	       idbloader-spi.img lib/efi_loader/helloworld_efi.S *.itb \
+	       $(CERTS)
 
 # Directories & files removed with 'make mrproper'
 MRPROPER_DIRS  += include/config include/generated spl tpl vpl \
