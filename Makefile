@@ -1476,6 +1476,50 @@ u-boot.itb: u-boot-nodtb.bin \
 	$(BOARD_SIZE_CHECK)
 endif
 
+SOC_TYPE = rtd1625
+DDR_TYPE = lpddr4x
+PREBUILT_DIR = $(CURDIR)/prebuilt/$(SOC_TYPE)
+SPL_EXT = bin_pad
+
+arch/arm/dts/cipher.dts: FORCE
+	@dtc -I dtb -O dts -o $@ $(PREBUILT_DIR)/keys/cipher/dummy.dtb
+	@sed -i "/dts-v1/a /plugin/;" $@
+
+$(PREBUILT_DIR)/u-boot-spl.$(SPL_EXT): spl/u-boot-spl.bin arch/arm/dts/cipher.dts FORCE
+ifeq ($(shell grep -q cipher arch/arm/dts/cipher.dts && echo 1),1)
+	$(Q)openssl enc -e -aes-256-cbc -iv 2dc2df39420321d0cef1fe2374029d95 \
+		-K $(shell xxd -ps -c 32 $(KEYDIR)/cipher/devkey.bin) \
+		-nopad -in spl/u-boot-spl.$(SPL_EXT) -out $@
+else
+	$(Q)cp spl/u-boot-spl.$(SPL_EXT) $@
+endif
+
+$(PREBUILT_DIR)/u-boot-spl.sha: $(PREBUILT_DIR)/u-boot-spl.$(SPL_EXT) FORCE
+	$(Q)openssl dgst -sha512 -binary $< > $@
+
+$(PREBUILT_DIR)/u-boot-spl.sig: $(PREBUILT_DIR)/u-boot-spl.sha FORCE
+	$(Q)openssl rsautl -inkey $(KEYDIR)/dev.key -sign -in $< -out $@
+	$(Q)objcopy -I binary -O binary --reverse-bytes=256 $@ $@
+
+$(PREBUILT_DIR)/$(SOC_TYPE)_emmc_$(DDR_TYPE).pp: FORCE
+	$(Q)cpp -nostdinc -undef -D__DTS__ -x assembler-with-cpp \
+		$(PREBUILT_DIR)/$(SOC_TYPE)_emmc_$(DDR_TYPE).dts \
+		-o $@
+
+$(PREBUILT_DIR)/$(SOC_TYPE)_emmc.dtb: \
+	$(PREBUILT_DIR)/$(SOC_TYPE)_emmc_$(DDR_TYPE).pp FORCE
+	$(Q)dtc -Wno-unit_address_vs_reg -Wno-spi_bus_bridge \
+		-I dts -O dtb -o $@ $<
+
+$(PREBUILT_DIR)/u-boot.img: u-boot.img
+	$(Q)cp $< $@
+
+$(SOC_TYPE)_emmc_bind.bin: $(PREBUILT_DIR)/u-boot.img \
+	$(PREBUILT_DIR)/u-boot-spl.sig \
+	$(PREBUILT_DIR)/$(SOC_TYPE)_emmc.dtb
+	$(Q)tools/binman/binman build --update-fdt -I $(PREBUILT_DIR) \
+		--dt $(PREBUILT_DIR)/$(SOC_TYPE)_emmc.dtb -O $(CURDIR)
+
 u-boot-with-spl.kwb: u-boot.bin spl/u-boot-spl.bin FORCE
 	$(call if_changed,mkimage)
 	$(BOARD_SIZE_CHECK)
@@ -2182,7 +2226,11 @@ CLEAN_FILES += include/autoconf.mk* include/bmp_logo.h include/bmp_logo_data.h \
 	       itb.fit.fit itb.fit.itb itb.map spl.map mkimage-out.rom.mkimage \
 	       mkimage.rom.mkimage mkimage-in-simple-bin* rom.map simple-bin* \
 	       idbloader-spi.img lib/efi_loader/helloworld_efi.S *.itb \
-	       $(CERTS)
+	       $(CERTS) \
+	       $(PREBUILT_DIR)/$(SOC_TYPE)_emmc_$(DDR_TYPE).dtb \
+	       $(PREBUILT_DIR)/$(SOC_TYPE)_emmc_$(DDR_TYPE).pp \
+	       $(PREBUILT_DIR)/u-boot-spl.* \
+	       *.fit.fit
 
 # Directories & files removed with 'make mrproper'
 MRPROPER_DIRS  += include/config include/generated spl tpl vpl \
