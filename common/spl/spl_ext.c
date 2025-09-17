@@ -10,6 +10,19 @@
 #include <errno.h>
 #include <image.h>
 
+static ulong spl_fit_read(struct spl_load_info *load, ulong file_offset,
+			  ulong size, void *buf)
+{
+	loff_t actread;
+	int err;
+
+	err = ext4_read_file(load->filename, buf, file_offset, size, &actread);
+	if (err)
+		return err;
+
+	return actread;
+}
+
 int spl_load_image_ext(struct spl_image_info *spl_image,
 		       struct spl_boot_device *bootdev,
 		       struct blk_desc *block_dev, int partition,
@@ -46,6 +59,19 @@ int spl_load_image_ext(struct spl_image_info *spl_image,
 	if (err < 0) {
 		puts("spl: ext4fs_read failed\n");
 		goto end;
+	}
+
+	if (IS_ENABLED(CONFIG_SPL_LOAD_FIT) &&
+			image_get_magic(header) == FDT_MAGIC) {
+		struct spl_load_info load;
+
+		debug("Found FIT\n");
+		load.read = spl_fit_read;
+		load.bl_len = 1;
+		load.filename = (void *)filename;
+		load.priv = NULL;
+
+		return spl_load_simple_fit(spl_image, &load, 0, header);
 	}
 
 	err = spl_parse_image_header(spl_image, bootdev, header);
