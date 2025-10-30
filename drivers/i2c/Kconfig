@@ -299,6 +299,13 @@ config SYS_I2C_MTK
 	  If you want to use MediaTek I2C interface, say Y here.
 	  If unsure, say N.
 
+config SYS_I2C_RTK
+	bool "Realtek I2C driver"
+	default y
+	depends on DM_I2C
+	help
+	  Add support for the Realtek I2C driver.
+
 config SYS_I2C_MICROCHIP
 	bool "Microchip I2C driver"
 	help
