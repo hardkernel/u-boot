@@ -413,4 +413,9 @@ config PCIE_STARFIVE_JH7110
 	  Say Y here if you want to enable PLDA XpressRich PCIe controller
 	  support on StarFive JH7110 SoC.
 
+config PCIE_RTD
+	bool "Realtek PCIe host controller"
+	select PHY_RTD_PCIE
+	help
+	  Realtek PCIe host controller support.
 endif
