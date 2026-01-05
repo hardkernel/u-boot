@@ -30,6 +30,11 @@
 	bootph-all;
 };
 
+&gpio {
+	bootph-all;
+	status = "okay";
+};
+
 &usb_port0 {
 	realtek,power-gpio = <&gpio 63 GPIO_ACTIVE_HIGH>;
 };
