@@ -12,6 +12,22 @@
 / {
 	compatible = "hardkernel,odroid-r1", "realtek,rtd1501s";
 	model = "Hardkernel ODROID-R1";
+
+	leds {
+		compatible = "gpio-leds";
+
+		led_power: red {
+			label = "red";
+			gpios = <&gpio 38 GPIO_ACTIVE_LOW>;
+			default-state = "on";
+		};
+
+		led_work: blue {
+			label = "blue";
+			gpios = <&gpio 16 GPIO_ACTIVE_HIGH>;
+			default-state = "on";
+		};
+	};
 };
 
 &soc {
