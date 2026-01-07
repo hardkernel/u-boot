@@ -30,6 +30,10 @@
 	};
 };
 
+&iso {
+	bootph-all;
+};
+
 &soc {
 	bootph-all;
 };
@@ -51,7 +55,25 @@
 	status = "okay";
 };
 
+&uart0 {
+	bootph-all;
+	status = "okay";
+};
+
+&usb0_dwc3 {
+	bootph-all;
+};
+
+&usb0_u2phy {
+	bootph-all;
+};
+
+&usb_manager {
+	bootph-all;
+};
+
 &usb_port0 {
+	bootph-all;
 	realtek,power-gpio = <&gpio 63 GPIO_ACTIVE_HIGH>;
 };
 
