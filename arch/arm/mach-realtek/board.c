@@ -213,6 +213,19 @@ void do_npu_bisr(void)
 
 #endif
 
+#ifdef CONFIG_TARGET_ODROID_R1
+__weak int rtk_board_init(void)
+{
+	return 0;
+}
+#ifdef CONFIG_MISC_INIT_R
+__weak int rtk_misc_init_r(void)
+{
+	return 0;
+}
+#endif
+#endif
+
 /**
  * @brief board_init
  *
@@ -225,7 +238,11 @@ int board_init(void)
 	do_npu_bisr();
 #endif
 
+#ifdef CONFIG_TARGET_ODROID_R1
+	return rtk_board_init();
+#else
 	return 0;
+#endif
 }
 
 #ifdef CONFIG_MISC_INIT_R
@@ -338,7 +355,11 @@ int misc_init_r(void)
 	printf("reboot_reason: %s\n", get_reboot_reason());
 #endif // CONFIG_TARGET_RTD1619B
 
+#ifdef CONFIG_TARGET_ODROID_R1
+	return rtk_misc_init_r();
+#else
 	return 0;
+#endif
 }
 #endif
 

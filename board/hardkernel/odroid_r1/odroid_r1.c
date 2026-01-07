@@ -1,0 +1,24 @@
+/*
+ * SPDX-License-Identifier:     GPL-2.0+
+ *
+ * (C) Copyright 2026 Hardkernel Co., Ltd
+ */
+
+#include <command.h>
+#include <common.h>
+#include <image.h>
+#include <asm/global_data.h>
+
+DECLARE_GLOBAL_DATA_PTR;
+
+int rtk_board_init(void)
+{
+	return 0;
+}
+
+#ifdef CONFIG_MISC_INIT_R
+int rtk_misc_init_r(void)
+{
+	return 0;
+}
+#endif
