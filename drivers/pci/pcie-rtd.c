@@ -598,6 +598,8 @@ static int rtd1625_pcie1_device_power_get(struct rtd_pcie_port *pp)
 			return ret;
 		}
 	}
+
+	return ret;
 }
 
 static int rtd1625_pcie1_get_res(struct rtd_pcie_port *pp)
