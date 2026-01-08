@@ -56,6 +56,15 @@ int spl_usb_load(struct spl_image_info *spl_image,
 	}
 
 	if (err) {
+#if CONFIG_IS_ENABLED(OS_BOOT)
+		if (spl_load_image_ext_os(spl_image, bootdev, stor_dev, partition))
+#endif
+		{
+			err = spl_load_image_ext(spl_image, bootdev, stor_dev, partition, filename);
+		}
+	}
+
+	if (err) {
 		puts("Error loading from USB device\n");
 		return err;
 	}
