@@ -107,6 +107,15 @@
 				filename = "u-boot.img";
 			};
 		};
+		section@4 {
+			align = <0x100000>; // 1MB-aligned offset
+			pad-byte = <0xff>;
+			blob@1 {
+				filename = "../../u-boot.itb";
+				size = <0x100000>;
+				align-size = <0x200>;
+			};
+		};
 		fdtmap {
 		};
 		image-header {
