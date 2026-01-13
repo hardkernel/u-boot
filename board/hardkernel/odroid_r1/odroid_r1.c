@@ -11,6 +11,12 @@
 
 DECLARE_GLOBAL_DATA_PTR;
 
+unsigned long board_spl_mmc_get_uboot_raw_sector(struct mmc *mmc,
+		unsigned long raw_sect)
+{
+	return 4096;
+}
+
 int rtk_board_init(void)
 {
 	return 0;
