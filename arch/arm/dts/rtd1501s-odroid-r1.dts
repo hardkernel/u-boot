@@ -13,6 +13,11 @@
 	compatible = "hardkernel,odroid-r1", "realtek,rtd1501s";
 	model = "Hardkernel ODROID-R1";
 
+	config {
+		u-boot,mmc-env-offset = <0x0c0000>;
+		u-boot,mmc-env-offset-redundant = <0x0e0000>;
+	};
+
 	leds {
 		compatible = "gpio-leds";
 
