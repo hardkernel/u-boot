@@ -65,11 +65,7 @@
 	status = "okay";
 };
 
-&usb0_dwc3 {
-	bootph-all;
-};
-
-&usb0_u2phy {
+&usb2_u2phy {
 	bootph-all;
 };
 
@@ -77,11 +73,13 @@
 	bootph-all;
 };
 
-&usb_port0 {
+&usb_port2 {
 	bootph-all;
-	realtek,power-gpio = <&gpio 63 GPIO_ACTIVE_HIGH>;
-};
+	realtek,power-gpio = <&gpio 62 GPIO_ACTIVE_LOW>;
 
-&usb_port4 {
-	realtek,power-gpio = <&gpio 63 GPIO_ACTIVE_HIGH>;
+	status = "okay";
+
+	dwc3@50000 {
+		bootph-all;
+	};
 };
