@@ -1514,7 +1514,8 @@ $(PREBUILT_DIR)/$(SOC_TYPE)_emmc.dtb: \
 $(PREBUILT_DIR)/u-boot.img: u-boot.img
 	$(Q)cp $< $@
 
-$(SOC_TYPE)_emmc_bind.bin: $(PREBUILT_DIR)/u-boot.img \
+$(SOC_TYPE)_emmc_bind.bin: u-boot.itb \
+	$(PREBUILT_DIR)/u-boot.img \
 	$(PREBUILT_DIR)/u-boot-spl.sig \
 	$(PREBUILT_DIR)/$(SOC_TYPE)_emmc.dtb
 	$(Q)tools/binman/binman build --update-fdt -I $(PREBUILT_DIR) \
