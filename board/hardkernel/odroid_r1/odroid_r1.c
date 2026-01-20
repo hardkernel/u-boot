@@ -17,6 +17,11 @@ unsigned long board_spl_mmc_get_uboot_raw_sector(struct mmc *mmc,
 	return 4096;
 }
 
+unsigned int spl_spi_get_uboot_offs(struct spi_flash *flash)
+{
+	return 0x200000;
+}
+
 int rtk_board_init(void)
 {
 	return 0;
