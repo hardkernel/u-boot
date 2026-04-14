@@ -262,9 +262,11 @@ static int nanddev_find_ecc_configuration(struct nand_device *nand)
 	if (ret)
 		return ret;
 
+#ifndef __UBOOT__
 	if (!nand_ecc_is_strong_enough(nand))
 		pr_warn("WARNING: %s: the ECC used on your system is too weak compared to the one required by the NAND chip\n",
 			nand->mtd->name);
+#endif
 
 	return 0;
 }

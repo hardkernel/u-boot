@@ -276,7 +276,11 @@ enum nand_ecc_engine_integration {
  * @priv: Private data
  */
 struct nand_ecc_engine {
+#ifndef __UBOOT__
 	struct device *dev;
+#else
+	struct udevice *dev;
+#endif
 	struct list_head node;
 	struct nand_ecc_engine_ops *ops;
 	enum nand_ecc_engine_integration integration;
