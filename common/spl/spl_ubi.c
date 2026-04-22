@@ -11,6 +11,25 @@
 #include <onenand_uboot.h>
 #include <ubispl.h>
 #include <spl.h>
+#ifdef CONFIG_SPL_SPI_NAND_LOAD
+#include <mtd.h>
+
+static struct mtd_info *mtd = NULL;
+
+struct mtd_info *spl_spi_nand_get_mtd(void);
+static int spi_nand_spl_read_block(int block, int offset, int len, void *dst) {
+	loff_t offs = block * mtd->erasesize + offset;
+	size_t retlen = 0;
+	int ret;
+
+	ret = mtd_read(mtd, offs, len, &retlen, dst);
+	if (ret && ret != -EUCLEAN) {
+		printf("SPI NAND read failed offs=0x%lx len=0x%lx ret=%d\n",
+		       offs, len, ret);
+	}
+	return 0;
+}
+#endif
 
 int spl_ubi_load_image(struct spl_image_info *spl_image,
 		       struct spl_boot_device *bootdev)
@@ -32,6 +51,17 @@ int spl_ubi_load_image(struct spl_image_info *spl_image,
 	case BOOT_DEVICE_ONENAND:
 		info.read = onenand_spl_read_block;
 		info.peb_size = CFG_SYS_ONENAND_BLOCK_SIZE;
+		break;
+#endif
+#ifdef CONFIG_SPL_SPI_NAND_LOAD
+	case BOOT_DEVICE_NAND:
+		mtd = spl_spi_nand_get_mtd();
+		if (!mtd) {
+			puts("SPI NAND probe for UBI failed.\n");
+			return -ENODEV;
+		}
+		info.read = spi_nand_spl_read_block;
+		info.peb_size = mtd->erasesize;
 		break;
 #endif
 	default:
@@ -75,7 +105,7 @@ int spl_ubi_load_image(struct spl_image_info *spl_image,
 
 	ret = ubispl_load_volumes(&info, volumes, 1);
 	if (!ret)
-		spl_parse_image_header(spl_image, bootdev, header);
+		ret = spl_parse_image_header(spl_image, bootdev, header);
 out:
 #ifdef CONFIG_SPL_NAND_SUPPORT
 	if (bootdev->boot_device == BOOT_DEVICE_NAND)

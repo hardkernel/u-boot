@@ -25,7 +25,7 @@
 #include <dm/uclass.h>
 #include <mtd.h>
 
-static struct mtd_info *spl_spi_nand_get_mtd(void)
+struct mtd_info *spl_spi_nand_get_mtd(void)
 {
 	struct udevice *dev;
 	int ret;
@@ -66,6 +66,8 @@ static int spl_spinand_load_image(struct spl_image_info *spl_image,
 {
 	struct spl_load_info load;
 	struct mtd_info *mtd;
+	static int time = 0;
+	size_t offset = CONFIG_SYS_SPI_U_BOOT_OFFS + 0xC0000 * (time++);
 
 	mtd = spl_spi_nand_get_mtd();
 	if (!mtd) {
@@ -79,8 +81,8 @@ static int spl_spinand_load_image(struct spl_image_info *spl_image,
 	load.read = spl_spinand_fit_read;
 	load.priv = mtd;
 
-	return spl_load(spl_image, bootdev, &load, 0, CONFIG_SYS_SPI_U_BOOT_OFFS);
+	return spl_load(spl_image, bootdev, &load, 0, offset);
 }
 
 /* Use priority 1 so that boards can override this */
-SPL_LOAD_IMAGE_METHOD("SPI NAND", 1, BOOT_DEVICE_SPI, spl_spinand_load_image);
+SPL_LOAD_IMAGE_METHOD("SPI NAND", 1, BOOT_DEVICE_SPI_NAND, spl_spinand_load_image);
