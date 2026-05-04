@@ -945,7 +945,11 @@ int spl_load_fit_image(struct spl_image_info *spl_image,
 			fdt_hack = (fdt_hack + 3) & ~3;
 			debug("Relocating FDT to %p\n", spl_image->fdt_addr);
 			memcpy((void *)fdt_hack, spl_image->fdt_addr, dt_len);
+			/* HACK: update for spl_perform_fixups() */
+			spl_image->fdt_addr = (void *)fdt_hack;
 		}
+		/* Try to make space, so we can inject details on the loadables */
+		fdt_shrink_to_minimum(spl_image->fdt_addr, 8192);
 	}
 
 	conf_noffset = fit_conf_get_node((const void *)header,
@@ -968,6 +972,11 @@ int spl_load_fit_image(struct spl_image_info *spl_image,
 				     &img_data, &img_len);
 		if (ret < 0)
 			return ret;
+		/* Record our loadables into the FDT */
+		else if (spl_image->fdt_addr) {
+			fdt_record_loadable(spl_image->fdt_addr, idx, uname,
+				img_data, img_len, -1, NULL, NULL, NULL);
+		}
 	}
 
 	return 0;
