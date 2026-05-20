@@ -37,6 +37,11 @@ enum {
 	FASTBOOT_COMMAND_OEM_PARTCONF,
 	FASTBOOT_COMMAND_OEM_BOOTBUS,
 	FASTBOOT_COMMAND_OEM_RUN,
+	FASTBOOT_COMMAND_FLASHING_UNLOCK,
+	FASTBOOT_COMMAND_FLASHING_LOCK,
+	FASTBOOT_COMMAND_FLASHING_UNLOCK_CRITICAL,
+	FASTBOOT_COMMAND_FLASHING_LOCK_CRITICAL,
+	FASTBOOT_COMMAND_FLASHING_GET_UNLOCK_ABILITY,
 	FASTBOOT_COMMAND_ACMD,
 	FASTBOOT_COMMAND_UCMD,
 	FASTBOOT_COMMAND_COUNT
@@ -110,6 +115,11 @@ void fastboot_set_progress_callback(void (*progress)(const char *msg));
  * @buf_size: Size of download buffer, or zero for default
  */
 void fastboot_init(void *buf_addr, u32 buf_size);
+
+/**
+ * fastboot_is_unlocked() - Return true if device is unlocked for flashing
+ */
+bool fastboot_is_unlocked(void);
 
 /**
  * fastboot_boot() - Execute fastboot boot command

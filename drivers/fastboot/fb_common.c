@@ -80,6 +80,19 @@ void fastboot_okay(const char *reason, char *response)
 }
 
 /**
+ * fastboot_is_unlocked() - Return true if device is unlocked for flashing
+ *
+ * Reads the "fastboot_unlocked" environment variable. Returns true only when
+ * the variable is explicitly set to "yes".
+ */
+bool fastboot_is_unlocked(void)
+{
+	const char *s = env_get("fastboot_unlocked");
+
+	return s && !strcmp(s, "yes");
+}
+
+/**
  * fastboot_set_reboot_flag() - Set flag to indicate reboot-bootloader
  *
  * Set flag which indicates that we should reboot into the bootloader

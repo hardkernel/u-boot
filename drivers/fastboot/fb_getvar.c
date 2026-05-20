@@ -26,6 +26,8 @@ static void getvar_has_slot(char *var_parameter, char *response);
 static void getvar_partition_type(char *part_name, char *response);
 static void getvar_partition_size(char *part_name, char *response);
 static void getvar_is_userspace(char *var_parameter, char *response);
+static void getvar_unlocked(char *var_parameter, char *response);
+
 
 static const struct {
 	const char *variable;
@@ -76,6 +78,11 @@ static const struct {
 	}, {
 		.variable = "is-userspace",
 		.dispatch = getvar_is_userspace
+#if IS_ENABLED(CONFIG_FASTBOOT_CMD_FLASHING_UNLOCK)
+	}, {
+		.variable = "unlocked",
+		.dispatch = getvar_unlocked
+#endif
 	}
 };
 
@@ -236,6 +243,13 @@ static void getvar_is_userspace(char *var_parameter, char *response)
 {
 	fastboot_okay("no", response);
 }
+
+#if IS_ENABLED(CONFIG_FASTBOOT_CMD_FLASHING_UNLOCK)
+static void getvar_unlocked(char *var_parameter, char *response)
+{
+	fastboot_okay(fastboot_is_unlocked() ? "yes" : "no", response);
+}
+#endif
 
 /**
  * fastboot_getvar() - Writes variable indicated by cmd_parameter to response.

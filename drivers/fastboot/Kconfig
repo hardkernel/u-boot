@@ -241,6 +241,20 @@ config FASTBOOT_OEM_RUN
 	  this feature if you are using verified boot, as it will allow an
 	  attacker to bypass any restrictions you have in place.
 
+config FASTBOOT_CMD_FLASHING_UNLOCK
+	bool "Enable 'flashing unlock' / 'flashing lock' commands"
+	depends on FASTBOOT_FLASH
+	help
+	  Add support for the standard Android "flashing unlock" and
+	  "flashing lock" commands. The device lock state is persisted in the
+	  "fastboot_unlocked" environment variable ("yes" = unlocked).
+
+	  When enabled, the "flash" and "erase" commands are rejected while
+	  the device is locked, matching standard Android bootloader behaviour.
+
+	  Also enables "flashing unlock_critical", "flashing lock_critical",
+	  and "flashing get_unlock_ability".
+
 endif # FASTBOOT
 
 endmenu

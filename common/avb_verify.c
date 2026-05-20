@@ -6,6 +6,7 @@
 
 #include <avb_verify.h>
 #include <blk.h>
+#include <fastboot.h>
 #include <cpu_func.h>
 #include <image.h>
 #include <malloc.h>
@@ -821,10 +822,10 @@ static AvbIOResult write_rollback_index(AvbOps *ops,
 static AvbIOResult read_is_device_unlocked(AvbOps *ops, bool *out_is_unlocked)
 {
 #ifndef CONFIG_OPTEE_TA_AVB
-	/* For now we always return that the device is unlocked. */
-	debug("%s: device locking is not implemented\n", __func__);
-
-	*out_is_unlocked = true;
+	if (IS_ENABLED(CONFIG_FASTBOOT_CMD_FLASHING_UNLOCK))
+		*out_is_unlocked = fastboot_is_unlocked();
+	else
+		*out_is_unlocked = true;
 
 	return AVB_IO_RESULT_OK;
 #else

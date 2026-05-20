@@ -40,6 +40,11 @@ static void reboot_recovery(char *, char *);
 static void oem_format(char *, char *);
 static void oem_partconf(char *, char *);
 static void oem_bootbus(char *, char *);
+static void flashing_unlock(char *, char *);
+static void flashing_lock(char *, char *);
+static void flashing_unlock_critical(char *, char *);
+static void flashing_lock_critical(char *, char *);
+static void flashing_get_unlock_ability(char *, char *);
 static void run_ucmd(char *, char *);
 static void run_acmd(char *, char *);
 
@@ -106,6 +111,31 @@ static const struct {
 	[FASTBOOT_COMMAND_OEM_RUN] = {
 		.command = "oem run",
 		.dispatch = CONFIG_IS_ENABLED(FASTBOOT_OEM_RUN, (run_ucmd), (NULL))
+	},
+	[FASTBOOT_COMMAND_FLASHING_UNLOCK] = {
+		.command = "flashing unlock",
+		.dispatch = CONFIG_IS_ENABLED(FASTBOOT_CMD_FLASHING_UNLOCK,
+					      (flashing_unlock), (NULL))
+	},
+	[FASTBOOT_COMMAND_FLASHING_LOCK] = {
+		.command = "flashing lock",
+		.dispatch = CONFIG_IS_ENABLED(FASTBOOT_CMD_FLASHING_UNLOCK,
+					      (flashing_lock), (NULL))
+	},
+	[FASTBOOT_COMMAND_FLASHING_UNLOCK_CRITICAL] = {
+		.command = "flashing unlock_critical",
+		.dispatch = CONFIG_IS_ENABLED(FASTBOOT_CMD_FLASHING_UNLOCK,
+					      (flashing_unlock_critical), (NULL))
+	},
+	[FASTBOOT_COMMAND_FLASHING_LOCK_CRITICAL] = {
+		.command = "flashing lock_critical",
+		.dispatch = CONFIG_IS_ENABLED(FASTBOOT_CMD_FLASHING_UNLOCK,
+					      (flashing_lock_critical), (NULL))
+	},
+	[FASTBOOT_COMMAND_FLASHING_GET_UNLOCK_ABILITY] = {
+		.command = "flashing get_unlock_ability",
+		.dispatch = CONFIG_IS_ENABLED(FASTBOOT_CMD_FLASHING_UNLOCK,
+					      (flashing_get_unlock_ability), (NULL))
 	},
 	[FASTBOOT_COMMAND_UCMD] = {
 		.command = "UCmd",
@@ -296,6 +326,12 @@ void fastboot_data_complete(char *response)
  */
 static void __maybe_unused flash(char *cmd_parameter, char *response)
 {
+	if (IS_ENABLED(CONFIG_FASTBOOT_CMD_FLASHING_UNLOCK) &&
+	    !fastboot_is_unlocked()) {
+		fastboot_fail("device is locked, cannot flash", response);
+		return;
+	}
+
 	if (IS_ENABLED(CONFIG_FASTBOOT_FLASH_MMC))
 		fastboot_mmc_flash_write(cmd_parameter, fastboot_buf_addr,
 					 image_size, response);
@@ -316,6 +352,12 @@ static void __maybe_unused flash(char *cmd_parameter, char *response)
  */
 static void __maybe_unused erase(char *cmd_parameter, char *response)
 {
+	if (IS_ENABLED(CONFIG_FASTBOOT_CMD_FLASHING_UNLOCK) &&
+	    !fastboot_is_unlocked()) {
+		fastboot_fail("device is locked, cannot erase", response);
+		return;
+	}
+
 	if (IS_ENABLED(CONFIG_FASTBOOT_FLASH_MMC))
 		fastboot_mmc_erase(cmd_parameter, response);
 
@@ -414,6 +456,72 @@ static void reboot_recovery(char *cmd_parameter, char *response)
 		fastboot_fail("Cannot set recovery flag", response);
 	else
 		fastboot_okay(NULL, response);
+}
+
+/**
+ * flashing_unlock() - Unlock the device for flashing
+ *
+ * Sets the "fastboot_unlocked" env variable to "yes" and saves the env.
+ */
+static void __maybe_unused flashing_unlock(char *cmd_parameter, char *response)
+{
+	printf("Unlocking device for flashing\n");
+	env_set("fastboot_unlocked", "yes");
+	if (env_save())
+		fastboot_fail("cannot save unlock state", response);
+	else
+		fastboot_okay(NULL, response);
+}
+
+/**
+ * flashing_lock() - Lock the device against flashing
+ *
+ * Sets the "fastboot_unlocked" env variable to "no" and saves the env.
+ */
+static void __maybe_unused flashing_lock(char *cmd_parameter, char *response)
+{
+	printf("Locking device\n");
+	env_set("fastboot_unlocked", "no");
+	if (env_save())
+		fastboot_fail("cannot save lock state", response);
+	else
+		fastboot_okay(NULL, response);
+}
+
+/**
+ * flashing_unlock_critical() - Unlock critical partitions
+ *
+ * Critical partitions follow the same lock state as the device.
+ */
+static void __maybe_unused flashing_unlock_critical(char *cmd_parameter,
+						    char *response)
+{
+	if (!fastboot_is_unlocked()) {
+		fastboot_fail("device is locked", response);
+		return;
+	}
+	fastboot_okay(NULL, response);
+}
+
+/**
+ * flashing_lock_critical() - Lock critical partitions
+ */
+static void __maybe_unused flashing_lock_critical(char *cmd_parameter,
+						  char *response)
+{
+	fastboot_okay(NULL, response);
+}
+
+/**
+ * flashing_get_unlock_ability() - Report whether unlocking is allowed
+ *
+ * Always returns "1" (unlocking permitted). Override in board code to
+ * implement hardware-fused unlock restrictions.
+ */
+static void __maybe_unused flashing_get_unlock_ability(char *cmd_parameter,
+						       char *response)
+{
+	fastboot_okay("1", response);
 }
 
 /**
