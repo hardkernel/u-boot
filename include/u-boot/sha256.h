@@ -10,8 +10,14 @@ extern const uint8_t sha256_der_prefix[];
 #define CHUNKSZ_SHA256	(64 * 1024)
 
 typedef struct {
+/* ctx->state must be 16-byte aligned for ldp */
+#ifdef CONFIG_ARMV8_CE_SHA256
+	uint32_t state[8];
+	uint32_t total[2];
+#else
 	uint32_t total[2];
 	uint32_t state[8];
+#endif
 	uint8_t buffer[64];
 } sha256_context;
 

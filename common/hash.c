@@ -65,7 +65,11 @@ static int __maybe_unused hash_finish_sha1(struct hash_algo *algo, void *ctx,
 
 static int __maybe_unused hash_init_sha256(struct hash_algo *algo, void **ctxp)
 {
+#ifdef CONFIG_ARMV8_CE_SHA256
+	sha256_context *ctx = memalign(16, sizeof(sha256_context));
+#else
 	sha256_context *ctx = malloc(sizeof(sha256_context));
+#endif
 	sha256_starts(ctx);
 	*ctxp = ctx;
 	return 0;

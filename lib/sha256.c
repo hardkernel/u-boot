@@ -13,6 +13,9 @@
 #endif /* USE_HOSTCC */
 #include <watchdog.h>
 #include <u-boot/sha256.h>
+#ifdef CONFIG_ARMV8_CE_SHA256
+#include <memalign.h>
+#endif
 
 #include <linux/compiler_attributes.h>
 
@@ -275,14 +278,19 @@ void sha256_finish(sha256_context * ctx, uint8_t digest[32])
 void sha256_csum_wd(const unsigned char *input, unsigned int ilen,
 		unsigned char *output, unsigned int chunk_sz)
 {
+#ifdef CONFIG_ARMV8_CE_SHA256
+	ALLOC_ALIGN_BUFFER(sha256_context, ctxp, 1, 16);
+#else
 	sha256_context ctx;
+	sha256_context *ctxp = &ctx;
+#endif
 #if defined(CONFIG_HW_WATCHDOG) || defined(CONFIG_WATCHDOG)
 	const unsigned char *end;
 	unsigned char *curr;
 	int chunk;
 #endif
 
-	sha256_starts(&ctx);
+	sha256_starts(ctxp);
 
 #if defined(CONFIG_HW_WATCHDOG) || defined(CONFIG_WATCHDOG)
 	curr = (unsigned char *)input;
@@ -291,13 +299,13 @@ void sha256_csum_wd(const unsigned char *input, unsigned int ilen,
 		chunk = end - curr;
 		if (chunk > chunk_sz)
 			chunk = chunk_sz;
-		sha256_update(&ctx, curr, chunk);
+		sha256_update(ctxp, curr, chunk);
 		curr += chunk;
 		schedule();
 	}
 #else
-	sha256_update(&ctx, input, ilen);
+	sha256_update(ctxp, input, ilen);
 #endif
 
-	sha256_finish(&ctx, output);
+	sha256_finish(ctxp, output);
 }
