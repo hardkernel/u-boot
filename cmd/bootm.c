@@ -52,6 +52,9 @@ static struct cmd_tbl cmd_bootm_sub[] = {
 #ifdef CONFIG_OF_LIBFDT
 	U_BOOT_CMD_MKENT(fdt, 0, 1, (void *)BOOTM_STATE_FDT, "", ""),
 #endif
+#ifdef CONFIG_RTK_FSS_SCAN_SMC
+	U_BOOT_CMD_MKENT(fssscan, 0, 1, (void *)BOOTM_STATE_FSS_SCAN, "", ""),
+#endif
 	U_BOOT_CMD_MKENT(cmdline, 0, 1, (void *)BOOTM_STATE_OS_CMDLINE, "", ""),
 	U_BOOT_CMD_MKENT(bdt, 0, 1, (void *)BOOTM_STATE_OS_BD_T, "", ""),
 	U_BOOT_CMD_MKENT(prep, 0, 1, (void *)BOOTM_STATE_OS_PREP, "", ""),
@@ -147,6 +150,8 @@ int do_bootm(struct cmd_tbl *cmdtp, int flag, int argc, char *const argv[])
 		BOOTM_STATE_OS_GO;
 	if (IS_ENABLED(CONFIG_SYS_BOOT_RAMDISK_HIGH))
 		states |= BOOTM_STATE_RAMDISK;
+	if (IS_ENABLED(CONFIG_RTK_FSS_SCAN_SMC))
+		states |= BOOTM_STATE_FDT | BOOTM_STATE_FSS_SCAN;
 	if (IS_ENABLED(CONFIG_MEASURED_BOOT))
 		states |= BOOTM_STATE_MEASURE;
 	if (IS_ENABLED(CONFIG_PPC) || IS_ENABLED(CONFIG_MIPS))
@@ -202,6 +207,9 @@ U_BOOT_LONGHELP(bootm,
 #endif
 #if defined(CONFIG_OF_LIBFDT)
 	"\tfdt     - relocate flat device tree\n"
+#endif
+#if defined(CONFIG_RTK_FSS_SCAN_SMC)
+	"\tfssscan - do rtk_fss_scan_smc and update result to fdt\n"
 #endif
 	"\tcmdline - OS specific command line processing/setup\n"
 	"\tbdt     - OS specific bd_info processing\n"

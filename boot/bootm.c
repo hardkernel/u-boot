@@ -34,6 +34,10 @@
 #include <bootm.h>
 #include <image.h>
 
+#ifdef CONFIG_RTK_FSS_SCAN_SMC
+#include <fss_scan_smc.h>
+#endif
+
 #define MAX_CMDLINE_SIZE	SZ_4K
 
 #define IH_INITRD_ARCH IH_ARCH_DEFAULT
@@ -826,6 +830,12 @@ int do_bootm_states(struct cmd_tbl *cmdtp, int flag, int argc,
 		boot_fdt_add_mem_rsv_regions(&images->lmb, images->ft_addr);
 		ret = boot_relocate_fdt(&images->lmb, &images->ft_addr,
 					&images->ft_len);
+	}
+#endif
+#ifdef CONFIG_RTK_FSS_SCAN_SMC
+	if (!ret && (states & BOOTM_STATE_FSS_SCAN)) {
+		fsmc_set_fdt_addr(images->ft_addr);
+		fss_scan_smc_main();
 	}
 #endif
 
