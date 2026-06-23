@@ -2265,6 +2265,7 @@ int fit_image_load(struct bootm_headers *images, ulong addr,
 
 	comp = IH_COMP_NONE;
 	loadbuf = buf;
+#define BOOT_LOGO_ADDR          0x27700000
 	/* Kernel images get decompressed later in bootm_load_os(). */
 	if (!fit_image_get_comp(fit, noffset, &comp) &&
 	    comp != IH_COMP_NONE &&
@@ -2276,6 +2277,10 @@ int fit_image_load(struct bootm_headers *images, ulong addr,
 			loadbuf = malloc(max_decomp_len);
 			load = map_to_sysmem(loadbuf);
 		} else {
+#ifndef USE_HOSTCC
+			if((u32)load == BOOT_LOGO_ADDR)
+				max_decomp_len = max(max_decomp_len, SZ_8M);
+#endif
 			loadbuf = map_sysmem(load, max_decomp_len);
 		}
 		if (image_decomp(comp, load, data, image_type,
