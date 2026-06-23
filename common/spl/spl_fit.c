@@ -321,6 +321,16 @@ static int load_simple_fit(struct spl_load_info *info, ulong sector,
 		puts("OK\n");
 	}
 
+	/* Decrypt data before uncompress/move */
+	if (CONFIG_IS_ENABLED(FIT_CIPHER) && IMAGE_ENABLE_DECRYPT) {
+		puts("   Decrypting Data ... ");
+		if (fit_image_uncipher(fit, node, &src, &length)) {
+			puts("Error\n");
+			return -EACCES;
+		}
+		puts("OK\n");
+	}
+
 	if (CONFIG_IS_ENABLED(FIT_IMAGE_POST_PROCESS))
 		board_fit_image_post_process(fit, node, &src, &length);
 
