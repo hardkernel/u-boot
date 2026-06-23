@@ -200,7 +200,7 @@ static void usb_hub_power_on(struct usb_hub_device *hub)
 			          (unsigned)simple_strtol(env, NULL, 0));
 #endif
 	debug("pgood_delay=%dms\n", pgood_delay);
-
+	mdelay(pgood_delay + 1000);
 	/*
 	 * Do a minimum delay of the larger value of 100ms or pgood_delay
 	 * so that the power can stablize before the devices are queried
@@ -372,6 +372,7 @@ int usb_hub_port_connect_change(struct usb_device *dev, int port)
 			return -ENOTCONN;
 	}
 
+	mdelay(200);
 	/* Reset the port */
 	ret = usb_hub_port_reset(dev, port, &portstatus);
 	if (ret < 0) {

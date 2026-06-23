@@ -21,6 +21,7 @@
 #include <asm/unaligned.h>
 #include <linux/bug.h>
 #include <linux/errno.h>
+#include <linux/delay.h>
 
 #include <usb/xhci.h>
 
@@ -395,6 +396,8 @@ static void giveback_first_trb(struct usb_device *udev, int ep_index,
 		start_trb->field[3] &= cpu_to_le32(~TRB_CYCLE);
 
 	xhci_flush_cache((uintptr_t)start_trb, sizeof(struct xhci_generic_trb));
+
+	mdelay(1);  /*Some specific USB need more waiting time for response*/
 
 	/* Ringing EP doorbell here */
 	xhci_writel(&ctrl->dba->doorbell[udev->slot_id],
