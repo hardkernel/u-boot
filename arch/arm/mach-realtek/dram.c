@@ -13,6 +13,7 @@
 #include <asm/global_data.h>
 #include <asm/armv8/mmu.h>
 #include <asm/io.h>
+#include <asm/arch/io.h>
 #include <rtk/rtk_type.h>
 #include <asm/arch/ddr.h>
 #include <asm/arch/system.h>
@@ -129,7 +130,17 @@ int dram_init_banksize(void)
 
 int dram_init(void)
 {
-	phys_size_t size = (get_total_ddr_size() * 1024UL) / 8 * SZ_1M;
+	unsigned int ddr_gb = get_total_ddr_size();
+	phys_size_t size;
+
+	/* Sanity check: register 0x9801B0E4 may read 0 / 0xFFFFFFFF (SPL unset); fall back to 2 GB */
+	if (ddr_gb == 0 || ddr_gb == 0xFFFFFFFF || ddr_gb > 128) {
+		printf("dram_init: DDR size register out of range (raw=%u Gb), "
+				"falling back to 2GB\n", ddr_gb);
+		ddr_gb = 16; /* 16 Gb = 2 GB */
+	}
+
+	size = (phys_size_t)ddr_gb * 1024UL / 8 * SZ_1M;
 
 	/* linear range in [0, 2GB] */
 	if (size > (phys_size_t)SZ_2G)
