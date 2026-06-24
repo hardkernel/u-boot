@@ -112,6 +112,7 @@ static int rtk_spi_nor_read_status(struct rtksfc_host *host)
 	return -1;
 }
 
+#if !defined(CONFIG_TARGET_ODROID_R1)
 static void rtk_spi_nor_read_mode(struct rtksfc_host *host)
 {
 	unsigned int tmp;
@@ -120,6 +121,21 @@ static void rtk_spi_nor_read_mode(struct rtksfc_host *host)
 	regmap_write(host->sb2, SFC_CTL, 0x18);
 	tmp = *(volatile unsigned int *)(host->iobase);
 }
+#else
+static void rtk_spi_nor_read_mode(struct rtksfc_host *host, u8 opcode,
+				  u8 dummy_bytes)
+{
+	unsigned int tmp;
+	unsigned int ctl = 0x18;
+
+	if (dummy_bytes)
+		ctl |= (dummy_bytes * 8) << 24;
+
+	regmap_write(host->sb2, SFC_OPCODE, opcode);
+	regmap_write(host->sb2, SFC_CTL, ctl);
+	tmp = *(volatile unsigned int *)(host->iobase);
+}
+#endif
 
 #ifndef __UBOOT__
 static void rtk_spi_nor_dualread_mode(struct rtksfc_host *host)
@@ -132,11 +148,19 @@ static void rtk_spi_nor_dualread_mode(struct rtksfc_host *host)
 }
 #endif /* __UBOOT__ */
 
+#if !defined(CONFIG_TARGET_ODROID_R1)
 static void rtk_spi_nor_write_mode(struct rtksfc_host *host)
 {
 	regmap_write(host->sb2, SFC_OPCODE, 0x02);
 	regmap_write(host->sb2, SFC_CTL, 0x18);
 }
+#else
+static void rtk_spi_nor_write_mode(struct rtksfc_host *host, u8 opcode)
+{
+	regmap_write(host->sb2, SFC_OPCODE, opcode);
+	regmap_write(host->sb2, SFC_CTL, 0x18);
+}
+#endif
 
 static void rtk_spi_nor_enable_auto_write(struct rtksfc_host *host)
 {
@@ -437,6 +461,7 @@ static int rtk_spi_nor_dma_transfer(struct rtksfc_host *host, loff_t offset,
 }
 #endif /* __UBOOT__ */
 
+#if !defined(CONFIG_TARGET_ODROID_R1)
 static ssize_t rtk_spi_nor_read(struct rtksfc_host *host, const struct spi_mem_op *op)
 {
 	loff_t from, n_from;
@@ -499,7 +524,87 @@ static ssize_t rtk_spi_nor_read(struct rtksfc_host *host, const struct spi_mem_o
 
 	return len;
 }
+#else
+static ssize_t rtk_spi_nor_read(struct rtksfc_host *host, const struct spi_mem_op *op)
+{
+	loff_t from, n_from;
+	size_t len;
+	size_t n_len = 0, r_len = 0;
+	size_t done = 0;
+	unsigned int offset;
+	u_char *read_buf = op->data.buf.in;
+	u8 dummy_bytes;
+	u8 opcode;
+	int ret = 0;
+#ifndef __UBOOT__
+	int i;
+#endif /* __UBOOT__ */
 
+	from = op->addr.val;
+	len = op->data.nbytes;
+
+	if (op->cmd.opcode == SPINOR_OP_RSECR)
+		opcode = SPINOR_OP_RSECR;
+	else
+		opcode = SPINOR_OP_READ;
+	dummy_bytes = opcode == SPINOR_OP_RSECR ? op->dummy.nbytes : 0;
+
+	offset = from & 0x3;
+
+	/* Byte stage */
+	if (offset != 0) {
+		r_len = min_t(size_t, len, 4 - offset);
+		rtk_spi_nor_read_mode(host, opcode, dummy_bytes);
+		ret = rtk_spi_nor_byte_transfer(host, from, r_len, (u8 *)read_buf,
+							RTKSFC_OP_READ);
+		if (ret < 0)
+			return ret;
+		done = r_len;
+	}
+
+	n_from = from + done;
+	n_len = len - done;
+
+#ifndef __UBOOT__
+	/* DMA stage */
+	while (n_len > 0) {
+		r_len = (n_len >= RTKSFC_DMA_MAX_LEN) ? RTKSFC_DMA_MAX_LEN : n_len;
+
+		if (op->cmd.opcode == 0x3b)
+			rtk_spi_nor_dualread_mode(host);
+		else
+			rtk_spi_nor_read_mode(host, opcode, dummy_bytes);
+
+		ret = rtk_spi_nor_dma_transfer(host, n_from, r_len,
+							RTKSFC_OP_READ);
+		if (ret) {
+			pr_err("DMA read timeout\n");
+			return ret;
+		}
+
+		for (i = 0; i < r_len; i++)
+			*(u8 *)(read_buf + done + i) = *(u8 *)(host->buffer + i);
+
+		n_len -= r_len;
+		done += r_len;
+		n_from += r_len;
+	}
+#else
+	if (n_len > 0) {
+		rtk_spi_nor_read_mode(host, opcode, dummy_bytes);
+		ret = rtk_spi_nor_byte_transfer(host, n_from, n_len,
+							(u8 *)read_buf + done,
+							RTKSFC_OP_READ);
+		if (ret < 0)
+			return ret;
+	}
+#endif /* __UBOOT__ */
+
+	return 0;
+}
+#endif
+
+#if !defined(CONFIG_TARGET_ODROID_R1)
 static ssize_t rtk_spi_nor_write(struct rtksfc_host *host, const struct spi_mem_op *op)
 {
 	loff_t to = op->addr.val;
@@ -559,6 +664,74 @@ static ssize_t rtk_spi_nor_write(struct rtksfc_host *host, const struct spi_mem_
 
 	return len;
 }
+#else
+static ssize_t rtk_spi_nor_write(struct rtksfc_host *host, const struct spi_mem_op *op)
+{
+	loff_t to = op->addr.val;
+	size_t len = op->data.nbytes;
+	const u_char *write_buf = op->data.buf.out;
+	int r_len = (int)len, w_len = 0;
+	size_t done = 0;
+	int offset;
+	int ret = 0;
+#ifndef __UBOOT__
+	int i;
+#endif /* __UBOOT__ */
+
+	rtk_spi_nor_enable_auto_write(host);
+	offset = to & 0x3;
+
+	/* byte stage */
+	if (offset != 0) {
+		w_len = min_t(size_t, len, 4 - offset);
+		rtk_spi_nor_write_mode(host, SPINOR_OP_PP);
+		ret = rtk_spi_nor_byte_transfer(host, to, w_len,
+							(u8 *)write_buf,
+							RTKSFC_OP_WRITE);
+		if (ret < 0)
+			goto out;
+		done = w_len;
+	}
+
+	to += done;
+	r_len = (int)len - done;
+
+#ifndef __UBOOT__
+	/* DMA stage */
+	offset = 0;
+	while (r_len > 0) {
+		w_len = (r_len >= RTKSFC_DMA_MAX_LEN) ? RTKSFC_DMA_MAX_LEN : r_len;
+
+		for(i = 0; i < w_len; i++)
+			*(u8 *)(host->buffer + i) = *(u8 *)(write_buf + done + i);
+
+		rtk_spi_nor_write_mode(host, SPINOR_OP_PP);
+
+		ret = rtk_spi_nor_dma_transfer(host, to + offset, w_len,
+							RTKSFC_OP_WRITE);
+
+		r_len = r_len - w_len;
+		offset = offset + w_len;
+		done += w_len;
+	}
+#else
+	if (r_len > 0) {
+		rtk_spi_nor_write_mode(host, SPINOR_OP_PP);
+		ret = rtk_spi_nor_byte_transfer(host, to, r_len,
+							(u8 *)write_buf + done,
+							RTKSFC_OP_WRITE);
+		if (ret < 0)
+			goto out;
+	}
+#endif /* __UBOOT__ */
+
+out:
+	rtk_spi_nor_read_mode(host, SPINOR_OP_READ, 0);
+	rtk_spi_nor_disable_auto_write(host);
+
+	return ret < 0 ? ret : 0;
+}
+#endif
 
 #ifndef __UBOOT__
 static int rtk_nor_exec_op(struct spi_mem *mem, const struct spi_mem_op *op)

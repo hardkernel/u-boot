@@ -73,6 +73,11 @@
 #define SPINOR_OP_SRSTEN	0x66	/* Software Reset Enable */
 #define SPINOR_OP_SRST		0x99	/* Software Reset */
 
+#if defined(CONFIG_TARGET_ODROID_R1)
+/* Security register opcodes. */
+#define SPINOR_OP_RSECR		0x48	/* Read security register */
+#endif
+
 /* 4-byte address opcodes - used on Spansion and some Macronix flashes. */
 #define SPINOR_OP_READ_4B	0x13	/* Read data bytes (low frequency) */
 #define SPINOR_OP_READ_FAST_4B	0x0c	/* Read data bytes (high frequency) */

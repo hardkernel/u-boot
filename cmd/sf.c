@@ -14,6 +14,9 @@
 #include <malloc.h>
 #include <mapmem.h>
 #include <spi.h>
+#if defined(CONFIG_TARGET_ODROID_R1)
+#include <spi-mem.h>
+#endif
 #include <spi_flash.h>
 #include <asm/cache.h>
 #include <jffs2/jffs2.h>
@@ -25,7 +28,123 @@
 #include "legacy-mtd-utils.h"
 
 static struct spi_flash *flash;
+#if defined(CONFIG_TARGET_ODROID_R1)
+static bool secure_mode;
 
+#define SF_SECURE_REGION_SIZE		0x400
+#define SF_SECURE_REGION_STRIDE		0x1000
+#define SF_SECURE_REGION_COUNT		3
+#define SF_SECURE_SIZE			(SF_SECURE_REGION_SIZE * \
+					 SF_SECURE_REGION_COUNT)
+
+static u32 sf_secure_phys_addr(ulong offset)
+{
+	return ((offset / SF_SECURE_REGION_SIZE) + 1) *
+		SF_SECURE_REGION_STRIDE + offset % SF_SECURE_REGION_SIZE;
+}
+
+static int sf_secure_parse_arg(const char *arg, ulong *value)
+{
+	char *endp;
+
+	*value = hextoul(arg, &endp);
+	if (!*arg || *endp)
+		return -EINVAL;
+
+	return 0;
+}
+
+static int sf_secure_read(ulong offset, size_t len, u8 *buf)
+{
+	while (len) {
+		u32 phys = sf_secure_phys_addr(offset);
+		size_t chunk = min_t(size_t, len,
+			SF_SECURE_REGION_SIZE -
+			(offset % SF_SECURE_REGION_SIZE));
+		struct spi_mem_op op =
+			SPI_MEM_OP(SPI_MEM_OP_CMD(SPINOR_OP_RSECR, 1),
+				   SPI_MEM_OP_ADDR(3, phys, 1),
+				   SPI_MEM_OP_DUMMY(1, 1),
+				   SPI_MEM_OP_DATA_IN(chunk, buf, 1));
+		int ret;
+
+		ret = spi_mem_adjust_op_size(flash->spi, &op);
+		if (ret)
+			return ret;
+
+		ret = spi_mem_exec_op(flash->spi, &op);
+		if (ret)
+			return ret;
+
+		offset += op.data.nbytes;
+		buf += op.data.nbytes;
+		len -= op.data.nbytes;
+	}
+
+	return 0;
+}
+
+static int do_spi_flash_secure(int argc, char *const argv[])
+{
+	if (argc != 2)
+		return CMD_RET_USAGE;
+
+	if (!strcmp(argv[1], "off")) {
+		secure_mode = false;
+		puts("SF: secure area disabled\n");
+		return CMD_RET_SUCCESS;
+	}
+
+	if (strcmp(argv[1], "on"))
+		return CMD_RET_USAGE;
+
+	if (strcmp(flash->name, "xt25f64")) {
+		printf("SF: secure area is unsupported on %s\n", flash->name);
+		return CMD_RET_FAILURE;
+	}
+
+	secure_mode = true;
+	puts("SF: secure area enabled, read-only (3 x 1024 bytes)\n");
+
+	return CMD_RET_SUCCESS;
+}
+
+static int do_spi_flash_secure_read(int argc, char *const argv[])
+{
+	ulong addr, offset, len;
+	void *buf;
+	int ret;
+
+	if (argc != 4 ||
+	    sf_secure_parse_arg(argv[1], &addr) ||
+	    sf_secure_parse_arg(argv[2], &offset) ||
+	    sf_secure_parse_arg(argv[3], &len))
+		return CMD_RET_USAGE;
+
+	if (!len || offset >= SF_SECURE_SIZE || len > SF_SECURE_SIZE - offset) {
+		printf("SF: secure range must be within 0-%#x\n",
+		       SF_SECURE_SIZE - 1);
+		return CMD_RET_FAILURE;
+	}
+
+	buf = map_physmem(addr, len, MAP_WRBACK);
+	if (!buf && addr) {
+		puts("Failed to map physical memory\n");
+		return CMD_RET_FAILURE;
+	}
+
+	ret = sf_secure_read(offset, len, buf);
+
+	printf("SF: secure read %lu bytes @ %#lx: %s",
+	       len, offset, ret ? "ERROR" : "OK\n");
+	if (ret)
+		printf(" %d\n", ret);
+
+	unmap_physmem(buf, len);
+
+	return ret ? CMD_RET_FAILURE : CMD_RET_SUCCESS;
+}
+#endif
 /*
  * This function computes the length argument for the erase command.
  * The length on which the command is to operate can be given in two forms:
@@ -97,6 +216,10 @@ static int do_spi_flash_probe(int argc, char *const argv[])
 	int ret;
 #else
 	struct spi_flash *new;
+#endif
+
+#if defined(CONFIG_TARGET_ODROID_R1)
+	secure_mode = false;
 #endif
 
 	if (argc >= 2) {
@@ -279,6 +402,11 @@ static int do_spi_flash_read_write(int argc, char *const argv[])
 	int ret = 1;
 	int dev = 0;
 	loff_t offset, len, maxsize;
+
+#if defined(CONFIG_TARGET_ODROID_R1)
+	if (secure_mode)
+		return do_spi_flash_secure_read(argc, argv);
+#endif
 
 	if (argc < 3)
 		return CMD_RET_USAGE;
@@ -599,6 +727,16 @@ static int do_spi_flash(struct cmd_tbl *cmdtp, int flag, int argc,
 		return CMD_RET_FAILURE;
 	}
 
+#if defined(CONFIG_TARGET_ODROID_R1)
+	if (!strcmp(cmd, "secure"))
+		return do_spi_flash_secure(argc, argv);
+
+	if (secure_mode && strcmp(cmd, "read")) {
+		printf("SF: secure area is read-only; %s is unavailable\n", cmd);
+		return CMD_RET_FAILURE;
+	}
+#endif
+
 	if (strcmp(cmd, "read") == 0 || strcmp(cmd, "write") == 0 ||
 	    strcmp(cmd, "update") == 0)
 		ret = do_spi_flash_read_write(argc, argv);
@@ -617,6 +755,9 @@ static int do_spi_flash(struct cmd_tbl *cmdtp, int flag, int argc,
 U_BOOT_LONGHELP(sf,
 	"probe [[bus:]cs] [hz] [mode]	- init flash device on given SPI bus\n"
 	"				  and chip select\n"
+#if defined(CONFIG_TARGET_ODROID_R1)
+	"sf secure on|off		- select read-only XTX security or normal flash area\n"
+#endif
 	"sf read addr offset|partition len	- read `len' bytes starting at\n"
 	"				          `offset' or from start of mtd\n"
 	"					  `partition'to memory at `addr'\n"
