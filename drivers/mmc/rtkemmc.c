@@ -148,6 +148,7 @@ int rtkemmc_Stream( unsigned int cmd_idx,UINT32 blk_addr, UINT32 dma_addr, UINT3
 int rtkemmc_SendCMDGetRSP( struct rtk_cmd_info * cmd_info, unsigned int bIgnore);
 int sample_ctl_switch(int cmd_idx);
 void rtkemmc_set_pad_driving(unsigned int clk_drv, unsigned int cmd_drv, unsigned int data_drv, unsigned int ds_drv);
+static void pad_setting(void);
 
 
 /**************************************************************************************
@@ -2012,6 +2013,9 @@ int rtkemmc_init_setup(struct udevice *dev)
         CP15ISB;
         sync();
 
+	//set power driving to 1.8v
+	pad_setting();
+
 	rtkemmc_set_pad_driving(0x0, 0x0,0x0,0x0);
 
 	phase(0, 0); //VP0, VP1 phase
@@ -2024,6 +2028,29 @@ int rtkemmc_init_setup(struct udevice *dev)
 	sync();
 
 	return 0;
+}
+
+/*******************************************************
+ *
+ *******************************************************/
+static void pad_setting(void)
+{
+#if defined(CONFIG_TARGET_RTD1625) || defined(CONFIG_TARGET_RTD1635)
+	writel((readl(0x9804f228) & ~(1 << 25)), 0x9804f228); //emmc_rst_n pad power supply control, 0 = 1.8V
+	writel((readl(0x9804f228) & ~(1 << 12)), 0x9804f228); //emmc_dd_sb pad power supply control, 0 = 1.8V
+	writel((readl(0x9804f214) & ~(1 << 12)), 0x9804f214); //emmc_clk pad power supply control, 0 = 1.8V
+	writel((readl(0x9804f214) & ~(1 << 26)), 0x9804f214); //emmc_cmd pad power supply control, 0 = 1.8V
+	writel((readl(0x9804f218) & ~(1 << 12)), 0x9804f218); //emmc_dat0 pad power supply control, 0 = 1.8V
+	writel((readl(0x9804f218) & ~(1 << 25)), 0x9804f218); //emmc_dat1 pad power supply control, 0 = 1.8V
+	writel((readl(0x9804f21c) & ~(1 << 12)), 0x9804f21c); //emmc_dat2 pad power supply control, 0 = 1.8V
+	writel((readl(0x9804f21c) & ~(1 << 25)), 0x9804f21c); //emmc_dat3 pad power supply control, 0 = 1.8V
+	writel((readl(0x9804f220) & ~(1 << 12)), 0x9804f220); //emmc_dat4 pad power supply control, 0 = 1.8V
+	writel((readl(0x9804f220) & ~(1 << 25)), 0x9804f220); //emmc_dat5 pad power supply control, 0 = 1.8V
+	writel((readl(0x9804f224) & ~(1 << 12)), 0x9804f224); //emmc_dat6 pad power supply control, 0 = 1.8V
+	writel((readl(0x9804f224) & ~(1 << 25)), 0x9804f224); //emmc_dat7 pad power supply control, 0 = 1.8V
+#endif
+	CP15ISB;
+	sync();
 }
 
 /*******************************************************
