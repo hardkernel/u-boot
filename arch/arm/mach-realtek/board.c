@@ -375,11 +375,19 @@ u32 get_board_rev(void)
 #if defined(CONFIG_TARGET_RTD1625) || defined(CONFIG_TARGET_RTD1635)
 enum env_location env_get_location(enum env_operation op, int prio)
 {
+#if !defined(CONFIG_TARGET_ODROID_R1)
 	u32 bootmode = rtk_get_bootmode();
+#endif
 
 	if (prio)
 		return ENVL_UNKNOWN;
 
+#if defined(CONFIG_TARGET_ODROID_R1)
+	if (CONFIG_IS_ENABLED(ENV_IS_IN_SPI_FLASH))
+		return ENVL_SPI_FLASH;
+
+	return ENVL_NOWHERE;
+#else
 	switch (bootmode) {
 	case 0x3:
 		if (CONFIG_IS_ENABLED(ENV_IS_IN_MMC))
@@ -402,6 +410,7 @@ enum env_location env_get_location(enum env_operation op, int prio)
 	default:
 		return ENVL_NOWHERE;
 	}
+#endif
 }
 #endif
 
