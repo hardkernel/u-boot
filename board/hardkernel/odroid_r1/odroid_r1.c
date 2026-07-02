@@ -74,6 +74,25 @@ static int odroid_set_otp_env(void)
 	return env_set("ethaddr", mac_str);
 }
 
+static int odroid_set_mtd_env(void)
+{
+	int ret;
+
+#ifdef CONFIG_MTDIDS_DEFAULT
+	ret = env_set("mtdids", CONFIG_MTDIDS_DEFAULT);
+	if (ret)
+		return ret;
+#endif
+
+#ifdef CONFIG_MTDPARTS_DEFAULT
+	ret = env_set("mtdparts", CONFIG_MTDPARTS_DEFAULT);
+	if (ret)
+		return ret;
+#endif
+
+	return 0;
+}
+
 unsigned long board_spl_mmc_get_uboot_raw_sector(struct mmc *mmc,
 		unsigned long raw_sect)
 {
@@ -94,6 +113,10 @@ int rtk_board_init(void)
 int rtk_misc_init_r(void)
 {
 	int ret;
+
+	ret = odroid_set_mtd_env();
+	if (ret)
+		printf("Failed to set MTD environment: %d\n", ret);
 
 	ret = odroid_set_otp_env();
 	if (ret)
