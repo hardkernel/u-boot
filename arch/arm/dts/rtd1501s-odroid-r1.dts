@@ -14,8 +14,8 @@
 	model = "Hardkernel ODROID-R1";
 
 	config {
-		u-boot,mmc-env-offset = <0x0c0000>;
-		u-boot,mmc-env-offset-redundant = <0x0e0000>;
+		/delete-property/ u-boot,mmc-env-offset;
+		/delete-property/ u-boot,mmc-env-offset-redundant;
 	};
 
 	leds {
