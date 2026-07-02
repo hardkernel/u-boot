@@ -60,6 +60,10 @@
 	status = "okay";
 };
 
+&pcie0 {
+	device-power-gpios = <&gpio 135 GPIO_ACTIVE_HIGH>;
+};
+
 &uart0 {
 	bootph-all;
 	status = "okay";
