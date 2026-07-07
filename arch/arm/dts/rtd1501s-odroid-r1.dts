@@ -64,6 +64,11 @@
 	device-power-gpios = <&gpio 135 GPIO_ACTIVE_HIGH>;
 };
 
+&pcie1 {
+	/delete-property/ device-power-gpios;
+	/delete-property/ device-power-supply;
+};
+
 &uart0 {
 	bootph-all;
 	status = "okay";

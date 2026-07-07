@@ -590,6 +590,10 @@ static int rtd1625_pcie1_device_power_get(struct rtd_pcie_port *pp)
 					   GPIOD_IS_OUT);
 	if (ret) {
 		dev_info(pp->dev, "device power gpio missing or invalid, skipping\n");
+#if defined(CONFIG_TARGET_ODROID_R1)
+		pp->device_pwr_type = PCIE_PWR_TYPE_NONE;
+                return 0;
+#endif
 	} else {
 		pp->device_pwr_type = PCIE_PWR_TYPE_GPIO;
 		ret = dm_gpio_set_value(&pp->device_power_gpio, 0);
