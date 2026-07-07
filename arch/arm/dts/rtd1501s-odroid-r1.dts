@@ -47,6 +47,10 @@
 	bootph-all;
 };
 
+&nic {
+	status = "disabled";
+};
+
 &nor_flash {
 	bootph-all;
 };
