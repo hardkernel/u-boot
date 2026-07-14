@@ -19,6 +19,7 @@
 #include <asm/io.h>
 #include <linux/libfdt.h>
 #include <linux/printk.h>
+#include <linux/arm-smccc.h>
 
 DECLARE_GLOBAL_DATA_PTR;
 
@@ -737,6 +738,8 @@ static int spl_simple_fit_parse(struct spl_fit_info *ctx)
 	return 0;
 }
 
+#define SIP_PWR_CTRL_PCPU_PWR_ON        0x82000500
+
 int spl_load_simple_fit(struct spl_image_info *spl_image,
 			struct spl_load_info *info, ulong sector, void *fit)
 {
@@ -864,6 +867,17 @@ int spl_load_simple_fit(struct spl_image_info *spl_image,
 			spl_fit_record_loadable(&ctx, index,
 						spl_image->fdt_addr,
 						&image_info);
+	}
+
+	/* Power on PCPU via SMC after pcpu image is loaded */
+	{
+		struct arm_smccc_res res;
+
+		arm_smccc_smc(SIP_PWR_CTRL_PCPU_PWR_ON,
+			      0, 0, 0,
+			      0, 0, 0, 0,
+			      &res);
+		printf("PCPU power-on SMC result: a0=0x%lx\n", res.a0);
 	}
 
 	/*
