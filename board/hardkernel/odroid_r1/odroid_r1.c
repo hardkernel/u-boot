@@ -6,7 +6,9 @@
 
 #include <command.h>
 #include <common.h>
+#include <console.h>
 #include <env.h>
+#include <event.h>
 #include <image.h>
 #include <mapmem.h>
 #include <net.h>
@@ -92,6 +94,23 @@ static int odroid_set_mtd_env(void)
 
 	return 0;
 }
+
+#ifndef CONFIG_SPL_BUILD
+static int odroid_env_fixup(void)
+{
+	int ctrlc_prev;
+
+	if (!(gd->flags & GD_FLG_ENV_DEFAULT))
+		return 0;
+
+	ctrlc_prev = disable_ctrlc(1);
+	env_save();
+	disable_ctrlc(ctrlc_prev);
+
+	return 0;
+}
+EVENT_SPY_SIMPLE(EVT_SETTINGS_R, odroid_env_fixup);
+#endif
 
 unsigned long board_spl_mmc_get_uboot_raw_sector(struct mmc *mmc,
 		unsigned long raw_sect)
