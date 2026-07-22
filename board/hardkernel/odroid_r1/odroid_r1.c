@@ -16,6 +16,11 @@
 #include <asm/global_data.h>
 #include <linux/string.h>
 
+#ifdef CONFIG_SPL_BUILD
+#include <asm/arch/cpu.h>
+#include <spl.h>
+#endif
+
 DECLARE_GLOBAL_DATA_PTR;
 
 #define ODROID_OTP_UUID_OFFSET	0xbf0
@@ -23,6 +28,28 @@ DECLARE_GLOBAL_DATA_PTR;
 #define ODROID_OTP_MAC_OFFSET	(ODROID_OTP_UUID_SIZE - ARP_HLEN)
 
 static u8 odroid_otp_uuid[ODROID_OTP_UUID_SIZE] __aligned(8);
+
+#ifdef CONFIG_SPL_BUILD
+void board_boot_order(u32 *spl_boot_list)
+{
+	int index = 0;
+
+	printf("ROM boot mode: 0x%x\n", rtk_get_bootmode());
+
+#if defined(CONFIG_SPL_MMC) && defined(CONFIG_RTK_MMC_DRIVER)
+	spl_boot_list[index++] = BOOT_DEVICE_MMC1;
+#endif
+
+#ifdef CONFIG_SPI_RTK_SFC
+	spl_boot_list[index++] = BOOT_DEVICE_SPI;
+#endif
+
+#if CONFIG_IS_ENABLED(USB_STORAGE)
+	spl_boot_list[index++] = BOOT_DEVICE_USB;
+#endif
+	spl_boot_list[index++] = BOOT_DEVICE_NONE;
+}
+#endif
 
 static int odroid_read_otp_uuid(void)
 {

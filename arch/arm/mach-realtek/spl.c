@@ -58,6 +58,7 @@ u32 spl_spi_boot_bus(void)
 }
 #endif
 
+#ifndef CONFIG_TARGET_ODROID_R1
 void board_boot_order(u32 *spl_boot_list)
 {
 	int index = 0;
@@ -122,6 +123,7 @@ void board_boot_order(u32 *spl_boot_list)
 
 	spl_boot_list[index++] = BOOT_DEVICE_NONE;
 }
+#endif
 
 #if defined(CONFIG_SPL_MMC)
 #if defined(CONFIG_SPL_FS_FAT) || defined(CONFIG_SPL_FS_EXT4)
