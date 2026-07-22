@@ -30,8 +30,3 @@ config REALTEK_I2C
 config RTL8168
 	bool "CONFIG_RTL8168"
 	default y
-
-config USB_BOOT_GPIO_NUM
-	int "CONFIG_USB_BOOT_GPIO_NUM"
-	depends on USB_STORAGE
-	default 26
