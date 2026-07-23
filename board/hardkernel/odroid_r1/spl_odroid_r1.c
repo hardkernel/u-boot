@@ -11,8 +11,12 @@
 void board_boot_order(u32 *spl_boot_list)
 {
 	int index = 0;
+	u32 bootmode = rtk_get_bootmode();
 
-	printf("ROM boot mode: 0x%x\n", rtk_get_bootmode());
+	printf("ROM boot mode: 0x%x\n", bootmode);
+
+	if (bootmode == 0x0)
+		spl_boot_list[index++] = BOOT_DEVICE_USB;
 
 #if defined(CONFIG_SPL_MMC) && defined(CONFIG_RTK_MMC_DRIVER)
 	spl_boot_list[index++] = BOOT_DEVICE_MMC1;

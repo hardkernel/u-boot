@@ -7,6 +7,7 @@
 #include <command.h>
 #include <common.h>
 #include <console.h>
+#include <dm/ofnode.h>
 #include <env.h>
 #include <event.h>
 #include <image.h>
@@ -14,6 +15,7 @@
 #include <net.h>
 #include <uuid.h>
 #include <asm/global_data.h>
+#include <asm/arch/cpu.h>
 #include <linux/string.h>
 
 #ifdef CONFIG_SPL_BUILD
@@ -122,6 +124,22 @@ static int odroid_set_mtd_env(void)
 	return 0;
 }
 
+static int odroid_set_recovery_bootcmd(void)
+{
+	ofnode node;
+
+	if (rtk_get_bootmode() != 0x0)
+		return 0;
+
+	printf("USB recovery boot\n");
+
+	node = ofnode_path("/config");
+	if (!ofnode_valid(node))
+		return -ENODEV;
+
+	return ofnode_write_string(node, "bootcmd", "run boot_usb");
+}
+
 static int odroid_env_fixup(void)
 {
 	int ctrlc_prev;
@@ -146,6 +164,10 @@ int rtk_board_init(void)
 int rtk_misc_init_r(void)
 {
 	int ret;
+
+	ret = odroid_set_recovery_bootcmd();
+	if (ret)
+		printf("Failed to set USB recovery boot command: %d\n", ret);
 
 	ret = odroid_set_mtd_env();
 	if (ret)
