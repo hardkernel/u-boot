@@ -62,6 +62,11 @@
 #else
 #define MD_BASE_ADDE		0x9801b700
 #endif // CONFIG_TARGET_RTD1625
+#if defined(CONFIG_TARGET_RTD1625)
+#define CRT_CLOCK_ENABLE2	0x98000054
+#define CRT_CLK_EN_MD		BIT(4)
+#define CRT_CLK_EN_MD_WRITE_EN	BIT(5)
+#endif
 #define MD_FDMA_DDR_SADDR	(0x0c)
 #define MD_FDMA_FL_SADDR	(0x10)
 #define MD_FDMA_CTRL2		(0x14)
@@ -204,6 +209,28 @@ static void rtk_spi_nor_init_setting(void)
 	iounmap(regbase);
 #endif // CONFIG_TARGET_RTD1635
 
+#if defined(CONFIG_TARGET_RTD1625)
+	/*
+	 * USB recovery hwsetting does not enable the MD clock used by SFC.
+	 * Enable it here so the driver does not depend on the boot source.
+	 */
+	regbase = ioremap(CRT_CLOCK_ENABLE2, 0x4);
+	writel(readl(regbase) | CRT_CLK_EN_MD | CRT_CLK_EN_MD_WRITE_EN,
+	       regbase);
+	iounmap(regbase);
+
+	/*
+	 * Pinctrl support is disabled for this target, so configure
+	 * GPIO64-67 for SPI explicitly.
+	 */
+	regbase = ioremap(0x9804f200, 0x10);
+	rtk_set_reg(regbase + 0x8, 28, 4, 0x2);
+	rtk_set_reg(regbase + 0xc, 0, 4, 0x2);
+	rtk_set_reg(regbase + 0xc, 4, 4, 0x2);
+	rtk_set_reg(regbase + 0xc, 8, 6, 0x2);
+	iounmap(regbase);
+#endif
+
 	regbase = ioremap(0x98000018, 0x4);
 	writel(readl(regbase) & (( ~(0x1 << 0)) | (0x0 << 0)), regbase);
 	iounmap(regbase);
@@ -223,7 +250,7 @@ static void rtk_spi_nor_driving(unsigned int vdd, unsigned int p_drv, unsigned i
 #if defined(CONFIG_TARGET_RTD1635)
 	regbase = ioremap(0x9804F238, 0x8);
 #elif defined(CONFIG_TARGET_RTD1625)
-	regbase = ioremap(0x9804F230, 0x8);
+	regbase = ioremap(0x9804F234, 0x8);
 #else
 	regbase = ioremap(0x9804E000, 0x100);
 #endif // CONFIG_TARGET_RTD1625
@@ -247,33 +274,25 @@ static void rtk_spi_nor_driving(unsigned int vdd, unsigned int p_drv, unsigned i
 	rtk_set_reg(regbase + 0x8, 9, 3, p_drv);
 	rtk_set_reg(regbase + 0x8, 1, 1, 0);
 #elif defined(CONFIG_TARGET_RTD1625)
-        /* CLK */
-	rtk_set_reg(regbase + 0x4, 5, 1, vdd);
-	rtk_set_reg(regbase + 0x4, 4, 1, vdd);
-	rtk_set_reg(regbase + 0x4, 2, 1, 0);
-	rtk_set_reg(regbase + 0x4, 1, 1, 1);
-	rtk_set_reg(regbase + 0x4, 0, 1, 1);
+	/* GPIO64 */
+	rtk_set_reg(regbase, 12, 1, vdd);
+	rtk_set_reg(regbase, 9, 3, p_drv);
+	rtk_set_reg(regbase, 6, 3, n_drv);
 
-        /* CSN */
-	rtk_set_reg(regbase, 31, 1, vdd);
-	rtk_set_reg(regbase, 30, 1, vdd);
-	rtk_set_reg(regbase, 28, 1, 0);
-	rtk_set_reg(regbase, 27, 1, 1);
-	rtk_set_reg(regbase, 26, 1, 1);
+	/* GPIO65 */
+	rtk_set_reg(regbase, 25, 1, vdd);
+	rtk_set_reg(regbase, 22, 3, p_drv);
+	rtk_set_reg(regbase, 19, 3, n_drv);
 
-        /* MOSI */
-	rtk_set_reg(regbase + 0x4, 17, 1, vdd);
-	rtk_set_reg(regbase + 0x4, 16, 1, vdd);
-	rtk_set_reg(regbase + 0x4, 14, 1, 0);
-	rtk_set_reg(regbase + 0x4, 13, 1, 1);
-	rtk_set_reg(regbase + 0x4, 12, 1, 1);
+	/* GPIO66 */
+	rtk_set_reg(regbase + 0x4, 12, 1, vdd);
+	rtk_set_reg(regbase + 0x4, 9, 3, p_drv);
+	rtk_set_reg(regbase + 0x4, 6, 3, n_drv);
 
-        /* MISO */
-	rtk_set_reg(regbase + 0x4, 11, 1, vdd);
-	rtk_set_reg(regbase + 0x4, 10, 1, vdd);
-	rtk_set_reg(regbase + 0x4, 8, 1, 0);
-	rtk_set_reg(regbase + 0x4, 7, 1, 1);
-	rtk_set_reg(regbase + 0x4, 6, 1, 1);
+	/* GPIO67 */
+	rtk_set_reg(regbase + 0x4, 25, 1, vdd);
+	rtk_set_reg(regbase + 0x4, 22, 3, p_drv);
+	rtk_set_reg(regbase + 0x4, 19, 3, n_drv);
 #else
 	/* CLK */
 	rtk_set_reg(regbase + 0x2c, 12, 1, vdd);
@@ -324,11 +343,11 @@ static void rtk_spi_nor_init(struct rtksfc_host *host)
 	regmap_write(host->sb2, SFC_WAIT_WR, 0x00000005);
 	regmap_write(host->sb2, SFC_EN_WR, 0x00000006);
 
-#if defined(CONFIG_TARGET_RTD1635)
+#if defined(CONFIG_TARGET_RTD1625) || defined(CONFIG_TARGET_RTD1635)
 	rtk_spi_nor_driving(1, 0x3, 0x2);
 #else
 	rtk_spi_nor_driving(1, 0x1, 0x0);
-#endif // CONFIG_TARGET_RTD1635
+#endif
 
 	return;	
 }
