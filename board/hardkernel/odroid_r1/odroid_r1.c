@@ -122,7 +122,6 @@ static int odroid_set_mtd_env(void)
 	return 0;
 }
 
-#ifndef CONFIG_SPL_BUILD
 static int odroid_env_fixup(void)
 {
 	int ctrlc_prev;
@@ -137,18 +136,6 @@ static int odroid_env_fixup(void)
 	return 0;
 }
 EVENT_SPY_SIMPLE(EVT_SETTINGS_R, odroid_env_fixup);
-#endif
-
-unsigned long board_spl_mmc_get_uboot_raw_sector(struct mmc *mmc,
-		unsigned long raw_sect)
-{
-	return 4096;
-}
-
-unsigned int spl_spi_get_uboot_offs(struct spi_flash *flash)
-{
-	return 0x200000;
-}
 
 int rtk_board_init(void)
 {

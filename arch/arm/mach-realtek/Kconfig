@@ -9,6 +9,16 @@ config TARGET_ODROID_R1
 	select TARGET_RTD1625
 	select EVENT
 	select REALTEK_GPIO
+	select SPI_FLASH
+	select SPI_RTK_SFC
+	select SPL_SPI
+	select SPL_SPI_FLASH_SUPPORT
+	select SPL_SPI_LOAD
+	select SPL_USB_HOST
+	select SPL_USB_STORAGE
+	select USB
+	select USB_STORAGE
+	select USB_XHCI_HCD
 	help
 	  Hardkernel's ODROID-R1 SBC board for Realtek RTD1625.
 
