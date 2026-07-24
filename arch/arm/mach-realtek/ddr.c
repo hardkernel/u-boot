@@ -130,7 +130,11 @@ unsigned int get_total_ddr_size(void)
 	/* Sanity check: register DC_DRAM_DC_PHY_DDR_SIZE may read 0 / 0xFFFFFFFF / non-power-of-2; fall back to 1 GB */
 	if (size == 0 || size == 0xFFFFFFFF || (size & (size - 1))) {
 		printf("get_total_ddr_size: value out of range (raw=%u Gb), falling back to 1GB\n", size);
+#if defined(CONFIG_TARGET_ODROID_R1)
+		size = 16; /* 16 Gb = 2 GB */
+#else
 		size = 8; /* 8 Gb = 1 GB */
+#endif
 	}
 
 	return size;
