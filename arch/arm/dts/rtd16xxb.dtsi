@@ -1,0 +1,331 @@
+// SPDX-License-Identifier: (GPL-2.0-or-later OR BSD-2-Clause)
+/*
+ * Realtek RTD1619b SoC family
+ *
+ * Copyright (c) 2020 Realtek Semiconductor Corp.
+ */
+
+#include <dt-bindings/interrupt-controller/arm-gic.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/clock/rtd1619b-clk.h>
+#include <dt-bindings/reset/rtd1619b-reset.h>
+
+/ {
+	interrupt-parent = <&gic>;
+	#address-cells = <1>;
+	#size-cells = <1>;
+
+	aliases {
+		mmc0 = &emmc;
+	};
+
+	reserved_memory: reserved-memory {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+	};
+
+	clocks {
+		osc27m: osc {
+			compatible = "fixed-clock";
+			clock-frequency = <27000000>;
+			clock-output-names = "osc27m";
+			#clock-cells = <0>;
+		};
+
+		baudclk: baudclk {
+			compatible = "fixed-clock";
+			#clock-cells = <0>;
+			clock-frequency = <432000000>;
+			clock-output-names = "baudclk";
+		};
+	};
+
+	firmware: firmware {
+	};
+
+	cipher: cipher{
+		bootph-all;
+	};
+
+	soc: soc@0 {
+		compatible = "simple-bus";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges = <0x00000000 0x00000000 0x00040000>, /* boot code */
+			 <0xff100000 0xff100000 0x00200000>, /* GIC */
+			 <0x00040000 0x00040000 0x00020000>, /* PCIE IO*/
+			 <0xA0000000 0xA0000000 0x10000000>, /* PCIE*/
+			 <0x98000000 0x98000000 0x00200000>; /* rbus */
+
+		rbus: rbus@98000000 {
+			compatible = "simple-bus";
+			reg = <0x98000000 0x200000>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+			ranges = <0x0 0x98000000 0x200000>,
+				<0x10040000 0x00040000 0x00020000>, /* PCIE IO*/
+				<0xA0000000 0xA0000000 0x10000000>; /* PCIE*/
+
+			crt: syscon@0 {
+				compatible = "realtek,rtd1619b-crt", "syscon", "simple-mfd";
+				reg = <0x0 0x1000>;
+				reg-io-width = <4>;
+				#address-cells = <1>;
+				#size-cells = <1>;
+				ranges = <0x0 0x0 0x1000>;
+			};
+
+			pinctrl: pinctrl@4e000 {
+				compatible = "realtek,rtd16xxb-pinctrl", "syscon";
+				reg = <0x4e000 0x130>;
+				reg-io-width = <4>;
+				#address-cells = <1>;
+				#size-cells = <1>;
+				#gpio-range-cells = <3>;
+				ranges = <0x0 0x4e000 0x130>;
+			};
+
+			iso: syscon@7000 {
+				compatible = "syscon", "simple-mfd";
+				reg = <0x7000 0x1000>;
+				reg-io-width = <4>;
+				#address-cells = <1>;
+				#size-cells = <1>;
+				ranges = <0x0 0x7000 0x1000>;
+			};
+
+			usb_manager: rtk-usb-manager@7088 {
+				compatible = "realtek,usb-manager";
+				reg = <0x7088 0x10>;
+				#address-cells = <1>;
+				#size-cells = <1>;
+				ranges;
+			};
+
+			sb2: syscon@1a000 {
+				compatible = "syscon", "simple-mfd";
+				reg = <0x1a000 0x1000>;
+				reg-io-width = <4>;
+				#address-cells = <1>;
+				#size-cells = <1>;
+				ranges = <0x0 0x1a000 0x1000>;
+			};
+
+			scpu_wrapper: syscon@1d000 {
+				compatible = "syscon", "simple-mfd";
+				reg = <0x1d000 0x1000>;
+				reg-io-width = <4>;
+				#address-cells = <1>;
+				#size-cells = <1>;
+				ranges = <0x0 0x1d000 0x1000>;
+			};
+
+			m2tmx: syscon@4f000 {
+				compatible = "syscon", "simple-mfd";
+				reg = <0x4f000 0x1000>;
+				#address-cells = <1>;
+				#size-cells = <1>;
+				ranges = <0x0 0x4f000 0x1000>;
+			};
+
+			emmc: emmc@12000 {
+				compatible = "rtd161xb-dw-cqe-emmc";
+				reg = <0x00012000 0x00600>,
+				      <0x00012180 0x00060>;
+				reg-names = "emmc","cqhci";
+				realtek,m2tmx = <&m2tmx>;
+				interrupts = <0 42 4>;
+				clocks = <&cc RTD1619B_CRT_CLK_EN_EMMC>,
+					 <&cc RTD1619B_CRT_CLK_EN_EMMC_IP>,
+					 <&cc RTD1619B_CRT_PLL_EMMC_VP0>,
+					 <&cc RTD1619B_CRT_PLL_EMMC_VP1>;
+
+				clock-names = "biu", "ciu", "vp0", "vp1";
+				clock-freq-min-max = <300000 400000000>;
+				clock-frequency = <400000>;
+				vmmc-supply = <&reg_vcc1v8>;
+				resets = <&cc RTD1619B_CRT_RSTN_EMMC>;
+				reset-names = "reset";
+				speed-step = <3>;
+				cqe = <1>;
+				rdq-ctrl = <0>;
+				pinctrl-names = "default", "sdr50", "ddr50", "hs200", "hs400", "tune0", "tune1", "tune2", "tune3", "tune4";
+				pinctrl-0 = <&emmc_pins_sdr50>;
+				pinctrl-1 = <&emmc_pins_sdr50>;
+				pinctrl-2 = <&emmc_pins_ddr50>;
+				pinctrl-3 = <&emmc_pins_hs200>;
+				pinctrl-4 = <&emmc_pins_hs400>;
+				pinctrl-5 = <&emmc_pins_tune0>;
+				pinctrl-6 = <&emmc_pins_tune1>;
+				pinctrl-7 = <&emmc_pins_tune2>;
+				pinctrl-8 = <&emmc_pins_tune3>;
+				pinctrl-9 = <&emmc_pins_tune4>;
+				status = "disabled";
+			};
+
+			sd: sdmmc@10400 {
+				compatible = "realtek,rtd1619b-sdmmc";
+				reg = <0x10400 0x200>, /* SDMMC */
+				      <0x00000 0x400>, /* CRT */
+				      <0x1A000 0x400>, /* BS2 */
+				      <0x4E000 0x60>, /* ISO */
+				      <0x10A00 0x40>, /* SDIO */
+				      <0x07000 0x200>;
+				interrupts = <GIC_SPI 44 IRQ_TYPE_LEVEL_HIGH>;
+				sd-power-gpios = <&gpio 30 GPIO_ACTIVE_HIGH>; /*sd power , output, default high  (poweroff) */
+				sd-wp-gpios = <&gpio 34 GPIO_PULL_UP>;
+				sd-cd-gpios = <&gpio 35 GPIO_PULL_UP>;
+				sdmmc-bounce = <1>;
+				pinctrl-names = "default";
+				pinctrl-0 = <&sdcard_pins_low>,
+					    <&scpu_ejtag_pins_disable>;
+				clocks = <&cc RTD1619B_CRT_CLK_EN_SD>,
+					 <&cc RTD1619B_CRT_CLK_EN_SD_IP>;
+				clock-names = "sd", "sd_ip";
+				resets = <&cc RTD1619B_CRT_RSTN_SD>;
+				status = "disabled";
+			};
+			nic: r8169soc@16000 {
+				compatible = "realtek,rtd16xxb-r8169soc";
+				status = "disabled";
+			};
+		};
+
+		gic: interrupt-controller@ff100000 {
+			compatible = "arm,gic-v3";
+			#address-cells = <1>;
+			#size-cells = <1>;
+			reg = <0xff100000 0x10000>,
+			      <0xff140000 0x80000>;
+			interrupts = <GIC_PPI 9 IRQ_TYPE_LEVEL_HIGH>;
+			interrupt-controller;
+			#interrupt-cells = <3>;
+		};
+	};
+
+	reg_vcc1v8: vcc1v8 {
+		compatible = "regulator-fixed";
+		regulator-name = "vcc1v8";
+		regulator-min-microvolt = <1800000>;
+		regulator-max-microvolt = <1800000>;
+	};
+};
+
+&crt {
+	cc: clock-controller {
+		compatible = "realtek,rtd1619b-crt-clk";
+		#clock-cells = <1>;
+		#reset-cells = <1>;
+		realtek,sb2-lock = <&sb2_lock0>;
+	};
+};
+
+&iso {
+	iso_irq_mux: iso_irq_mux {
+		compatible = "realtek,rtd16xxb-iso-irq-mux";
+		syscon = <&iso>;
+		interrupts-extended = <&gic GIC_SPI 41 IRQ_TYPE_LEVEL_HIGH>,
+				      <&gic GIC_SPI 0 IRQ_TYPE_LEVEL_HIGH>;
+		interrupt-controller;
+		#address-cells = <0>;
+		#interrupt-cells = <1>;
+	};
+
+	uart0: serial@800 {
+		compatible = "snps,dw-apb-uart";
+		reg = <0x800 0x400>;
+		reg-shift = <2>;
+		reg-io-width = <4>;
+		interrupts = <GIC_SPI 68 IRQ_TYPE_LEVEL_HIGH>;
+		clock-frequency = <432000000>;
+		status = "disabled";
+	};
+
+	gpio: gpio@100 {
+		compatible = "realtek,gpio";
+		reg = <0x100 0x100>,
+			<0x0 0xB0>;
+		syscon = <&iso>;
+		realtek,gpio_base = <0>;
+		realtek,gpio_numbers = <82>;
+		interrupt-parent = <&iso_irq_mux>;
+		#address-cells = <0>;
+		#interrupt-cells = <1>;
+		interrupt-controller;
+		interrupts = <19>, <20>;
+		gpio-ranges = <&pinctrl 0 0 82>;
+		gpio-controller;
+		#gpio-cells = <2>;
+		status = "disabled";
+	};
+
+	pwm: pwm@d0 {
+		compatible = "realtek,rtk-16xxb-pwm-v1";
+		#pwm-cells = <2>;
+		reg = <0xd0 0xc>;
+		status = "disabled";
+
+		pwm-0 {
+			enable = <0>;
+			clkout_div = <0xff>; /* default OCD: from 0x0 to 0xff */
+			clksrc_div = <0x1>; /* default OSD: from 0x0 to 0xf */
+			duty_rate = <50>; /* default duty_rate 0 ~ 100 */
+			loc = <0>;
+		};
+
+		pwm-1 {
+			enable = <0>;
+			clkout_div = <0xff>; /* default OCD: from 0x0 to 0xff */
+			clksrc_div = <0x1>; /* default OSD: from 0x0 to 0xf */
+			duty_rate = <50>; /* default duty_rate 0 ~ 100 */
+			loc = <0>;
+		};
+
+		pwm-2 {
+			enable = <0>;
+			clkout_div = <0xff>; /* default OCD: from 0x0 to 0xff */
+			clksrc_div = <0x1>; /* default OSD: from 0x0 to 0xf */
+			duty_rate = <50>; /* default duty_rate 0 ~ 100 */
+			loc = <0>;
+		};
+
+		pwm-3 {
+			enable = <0>;
+			clkout_div = <0xff>; /* default OCD: from 0x0 to 0xff */
+			clksrc_div = <0x1>; /* default OSD: from 0x0 to 0xf */
+			duty_rate = <50>; /* default duty_rate 0 ~ 100 */
+			loc = <0>;
+		};
+	};
+};
+
+&sb2 {
+	sb2_lock0: sb2-lock@0 {
+		compatible = "realtek,sb2-sem";
+		reg = <0x0 0x4>;
+	};
+
+	sfc: sfc@800 {
+		compatible = "realtek,rtd16xxb-sfc";
+		reg = <0x800 0x50>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+		status = "disabled";
+
+		flash@0 {
+			compatible = "jedec,spi-nor";
+			spi-rx-bus-width = <2>;
+			spi-tx-bus-width = <2>;
+			reg = <0>;
+			spi-max-frequency = <40000000>;
+		};
+	};
+};
+
+#include "rtd16xxb-pinctrl.dtsi"
+#include "rtd16xxb-usb.dtsi"
+#include "rtd16xxb-pcie.dtsi"
+
+#include "sign.dtsi"

@@ -1,0 +1,64 @@
+if ARCH_REALTEK
+
+config SYS_VENDOR
+	default "realtek"
+
+choice
+	prompt "Realtek board select"
+
+config TARGET_RTD1319
+	bool "Realtek RTD1319 SoC"
+	select ARMV8_CRYPTO
+
+config TARGET_RTD1619B
+	bool "Realtek RTD1619B SoC"
+	select ARMV8_CRYPTO
+
+config TARGET_RTD1625
+	bool "Realtek RTD1625 SoC"
+	select ARMV8_CRYPTO
+
+config TARGET_RTD1635
+	bool "Realtek RTD1635 SoC"
+	select ARMV8_CRYPTO
+
+endchoice
+
+config SYS_SOC
+	default "realtek"
+
+config SYS_CONFIG_NAME
+	string "Board configuration name"
+	default "rtd1319_emmc" if TARGET_RTD1319 && RTK_MMC_DRIVER
+	default "rtd1319_spi" if TARGET_RTD1319 && SPI_RTK_SFC
+	default "rtd1619b_emmc" if TARGET_RTD1619B && RTK_MMC_DRIVER
+	default "rtd1619b_spi" if TARGET_RTD1619B && SPI_RTK_SFC
+	default "rtd1625_emmc" if TARGET_RTD1625 && RTK_MMC_DRIVER
+	default "rtd1625_spi" if TARGET_RTD1625 && SPI_RTK_NAND
+	default "rtd1635_emmc" if TARGET_RTD1635 && RTK_MMC_DRIVER
+	default ""
+	help
+	  This option contains information about board configuration name.
+	  Based on this option include/configs/<CONFIG_SYS_CONFIG_NAME>.h header
+	  will be used for board configuration.
+
+config RTK_MMC_DRIVER
+	bool "CONFIG_RTK_MMC_DRIVER"
+
+config RTK_DEBUG
+	bool "Realtek debug protocol"
+	select SPL_SEMIHOSTING
+
+source "board/realtek/Kconfig"
+
+config SPL_LDSCRIPT
+        default "arch/arm/mach-realtek/u-boot-spl.lds"
+
+config HDMI_DISABLED
+	bool "CONFIG_HDMI_DISABLED"
+	default n
+        help
+	  This option is for the platforms which do have HDMI block.
+	  This will notify FW to disable HDMI when booting up the FW.
+
+endif
