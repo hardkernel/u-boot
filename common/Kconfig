@@ -1144,6 +1144,7 @@ menu "Realtek freq and volt control"
 source "common/pmic/Kconfig"
 source "common/rtk_bsv/Kconfig"
 source "common/rtk_opp/Kconfig"
+source "common/rtk_fss_scan_smc/Kconfig"
 endmenu
 
 source "common/spl/Kconfig"
