@@ -25,7 +25,7 @@
 
 DECLARE_GLOBAL_DATA_PTR;
 
-void spl_board_init(void)
+__weak void spl_board_init(void)
 {
 	/* Prepare console output */
 	preloader_console_init();
