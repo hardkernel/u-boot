@@ -86,6 +86,10 @@
 	bootph-all;
 };
 
+&usb_port0 {
+	realtek,power-gpio = <&gpio 63 GPIO_ACTIVE_HIGH>;
+};
+
 &usb_port2 {
 	bootph-all;
 	realtek,power-gpio = <&gpio 62 GPIO_ACTIVE_LOW>;
