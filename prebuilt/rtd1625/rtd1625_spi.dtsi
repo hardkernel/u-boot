@@ -112,7 +112,7 @@
 			pad-byte = <0xff>;
 			blob@1 {
 				filename = "u-boot.img";
-				size = <0xB0000>;
+				size = <0xD0000>;
 				align-size = <0x200>;
 			};
 		};
