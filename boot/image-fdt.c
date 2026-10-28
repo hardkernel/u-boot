@@ -486,6 +486,18 @@ int boot_get_fdt(int flag, int argc, char *const argv[], uint8_t arch,
 
 	if (argc > 2)
 		select = argv[2];
+
+#ifdef CONFIG_TARGET_ODROID_R1
+	if (!select) {
+		if (env_get("fdt_addr_r")) {
+			select = env_get("fdt_addr_r");
+			printf("env select addr: 0x%s\n", select);
+		} else {
+			select = "0x03000000";
+		}
+	}
+#endif
+
 	if (select || genimg_has_config(images)) {
 		int ret;
 
