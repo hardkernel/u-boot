@@ -30,6 +30,7 @@
 
 #include <hash.h>
 #include <image.h>
+#include <malloc.h>
 #include <u-boot/crc.h>
 #include <u-boot/sha1.h>
 #include <u-boot/sha256.h>
